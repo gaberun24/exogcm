@@ -241,8 +241,9 @@ PRESETS: dict[str, dict] = {
     # TRAPPIST-1e as in THAI, the TRAPPIST-1 Habitable Atmosphere Intercomparison (Fauchez et
     # al. 2020, Geosci. Model Dev. 13, 707, tables 1 and 2): 0.910 Earth radii, 0.930 g,
     # rotation locked to the 6.1 day orbit, 900 W m-2 from a 2600 K star; isothermal start at
-    # 300 K. Here the star is a blackbody of 2600 K (THAI: a BT-Settl spectrum), and the
-    # results have not been compared with the THAI models yet.
+    # 300 K. Here the star is a blackbody of 2600 K (THAI: a BT-Settl spectrum). Global means
+    # in balance (2026-11): Ben 1 214 K, OLR 160 W m-2, albedo 0.28 (THAI models: 213-220 K,
+    # 160-164, 0.27-0.30); Hab 1 241 K, albedo 0.25 (232-246 K, 0.22-0.28).
     "TRAPPIST-1e, THAI Ben 1 (dry land planet, N2 + 400 ppm CO2; needs the spectral data)": {
         # bare ground of albedo 0.3, roughness 0.01 m, 2e6 J m-3 K-1 (half a metre of it)
         "run": {"name": "thai_ben1", "duration_days": 150.0, "output_every_hours": 24.0},
@@ -260,7 +261,7 @@ PRESETS: dict[str, dict] = {
         # water cycle with clouds. THAI leaves the sea-ice scheme to the model: here the ice
         # may grow 50 m thick. From the 300 K start the deep slab cools by about 5 K per
         # Earth year: these 300 orbits (5 years) show the eyeball forming, the equilibrium
-        # takes about 1000 (continue the run from its saved state).
+        # takes about 1500 (continue the run from its saved state).
         "run": {"name": "thai_hab1", "duration_days": 300.0, "output_every_hours": 48.0},
         "planet": {"radius_km": 5797.6, "gravity": 9.12, "rotation_period_hours": 146.4},
         "orbit": {"stellar_flux": 900.0, "year_days": 6.1, "eccentricity": 0.0, "obliquity": 0.0,

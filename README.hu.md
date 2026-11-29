@@ -8,7 +8,7 @@ tengeráramlások. NVIDIA videokártyán gyorsan fut, sima processzoron lassabba
 ![Egy Föld-futás szelei és tengeráramlásai forgó gömbön](docs/img/globe.webp)
 
 > **Kísérleti előzetes (0.1 alfa).** A modell teljes éghajlatokat futtat, a részeit ismert
-> válaszokhoz mérő tesztek ellenőrzik, de más éghajlatmodellekkel egyelőre egyetlen teljes
+> válaszokhoz mérő tesztek ellenőrzik, de más éghajlatmodellekkel egyelőre csak két teljes
 > esetet vetettünk össze. A számai első becslések, nem közölt eredmények. A hibajelentés
 > éppen az, amire ez az előzetes való: [Hibajelentés](#hibajelentés).
 
@@ -271,7 +271,7 @@ fordítás (10–60 s) ehhez jön, bolygófajtánként egyszer.
 | Mars, egy marsi év, szürke sugárzás | 1 perc | 6 perc |
 | Mars, egy marsi év, sávos sugárzás | 13 perc | órák (nem mértük) |
 | TRAPPIST-1e THAI Ben 1, 150 keringés, sávos sugárzás | 5,5 perc | nem mértük |
-| TRAPPIST-1e THAI Hab 1, 300 keringés, sávos sugárzás | kb. 17 perc | nem mértük |
+| TRAPPIST-1e THAI Hab 1, 300 keringés, sávos sugárzás (egyensúlyig: 1500 keringés) | kb. 15 perc (70 perc) | nem mértük |
 
 Egy videokártyán két futás egyszerre nagyon lelassítja egymást: egymás után indítsd őket.
 
@@ -300,18 +300,22 @@ Ami megvan:
 - **Több mint 200 automatikus teszt** méri a részeket ismert válaszokhoz: a tömeg, a víz és
   az energia megmaradása, az áramlási mag pontos megoldásai, az óceán egyezése azzal a
   programmal, amiből átírtuk, a pontosan folytatódó újraindítás.
-- **Egy teljes éghajlat közölt modellekhez mérve:** a THAI Ben 1 eset (TRAPPIST-1e, száraz,
-  1 bar N₂ 400 ppm CO₂-vel). 150 keringés után, egyensúlyban az ExoGCM 214 K globális átlagos
+- **Két teljes éghajlat közölt modellekhez mérve**, a TRAPPIST-1e THAI-esetei (1 bar N₂
+  400 ppm CO₂-vel). *Ben 1, a száraz bolygó:* 150 keringés után, egyensúlyban az ExoGCM 214 K globális átlagos
   felszíni hőmérsékletet, 160 W/m² kisugárzást és 0,28-as bolygóalbedót ad (a légkör tetején
   2 W/m² megmagyarázatlan eltéréssel). A THAI-összehasonlítás négy modellje
   (Turbet és mtsai 2022, 4. táblázat) 213–220 K-t, 160–164 W/m²-t és 0,27–0,30-at ad.
+  *Hab 1, az óceánbolygó:* 1500 keringés után (az előírt 300 K-es indulásból; az átlag a végén
+  száz keringésenként 0,1 K-nél kevesebbet változott) az ExoGCM 241 K-t és 0,25-ös
+  bolygóalbedót ad, a csillag alatt a gömb 14%-án nyílt vízzel; a négy modell 232–246 K-t és
+  0,22–0,28-at (Sergeev és mtsai 2022, 4. táblázat).
 - A Föld kontinensekkel a helyes mintázatokat adja (passzátszelek, futóáramlások, esőövek, hó
   és tengeri jég a jó helyen), de szürke sugárzással kb. 13 K-nel hidegebb a valódinál, és
   túl sok rajta a tengeri jég.
 - A Mars visszaadja a CO₂-légkör évszakos lélegzését.
 
-Ami **nincs** meg: a nedves esetek összevetése (THAI Hab 1: a közölt modellek hosszú futás
-után 232–246 K globális átlagot adnak; Sergeev és mtsai 2022), a Föld sávos sugárzással a
+Ami **nincs** meg: ezeknél a globális átlagoknál több (térképek, nappali és éjszakai oldal,
+felhők, légkörzés), a CO₂-légkörű THAI-esetek (Ben 2, Hab 2), a Föld sávos sugárzással a
 megfigyelésekhez mérve, teljes éghajlatok az ExoPlaSimmel. Addig a modell számai becslések.
 
 ## Ha valami nem megy

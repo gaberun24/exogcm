@@ -8,7 +8,7 @@ ocean currents form. It runs on an NVIDIA graphics card (fast) or on an ordinary
 ![Winds and ocean currents of an Earth run, on a turning globe](docs/img/globe.webp)
 
 > **Experimental preview (version 0.1 alpha).** The model runs complete climates and its
-> parts are tested against known answers, but only one whole climate has been compared with
+> parts are tested against known answers, but only two whole climates have been compared with
 > other climate models so far (see [Has it been checked?](#has-it-been-checked)). Treat the
 > numbers as a first estimate, not as a published result. Bug reports are exactly what this
 > preview is for: see [Reporting problems](#reporting-problems).
@@ -51,7 +51,7 @@ layers, and stepped forward in time for years.
 
 - a weather forecast, and not a model of the Earth's climate change: it is far too coarse and
   too simple for that;
-- validated against other models beyond a first case (see
+- validated against other models beyond two first cases (see
   [Has it been checked?](#has-it-been-checked));
 - a model of gas giants, of atmospheres thicker than a few tens of bar, or of planets without
   a solid or liquid surface;
@@ -334,7 +334,7 @@ The compile step (10 to 60 s) comes on top, once per kind of planet.
 | Mars, one Mars year, gray radiation | 1 min | 6 min |
 | Mars, one Mars year, band radiation | 13 min | hours (not measured) |
 | TRAPPIST-1e THAI Ben 1, 150 orbits, band radiation | 5.5 min | not measured |
-| TRAPPIST-1e THAI Hab 1, 300 orbits, band radiation | about 17 min | not measured |
+| TRAPPIST-1e THAI Hab 1, 300 orbits, band radiation (to equilibrium: 1500 orbits) | about 15 min (70 min) | not measured |
 
 One step up in resolution (T42) costs roughly ten times more. Two runs at the same time on
 one graphics card slow each other down badly: start them one after the other.
@@ -386,19 +386,23 @@ What has been done:
 - **More than 200 automatic tests** of the parts against known answers: conservation of
   mass, water and energy, exact solutions of the flow solver, the port of the ocean against
   the program it was ported from, a restart that continues exactly, and more.
-- **One whole climate against published models:** the THAI Ben 1 case (TRAPPIST-1e, dry,
-  1 bar of N2 with 400 ppm CO2). After 150 orbits, in balance, ExoGCM gives a global mean surface temperature of
+- **Two whole climates against published models**, the THAI cases for TRAPPIST-1e (1 bar of
+  N2 with 400 ppm CO2). *Ben 1, the dry planet:* After 150 orbits, in balance, ExoGCM gives a global mean surface temperature of
   214 K, 160 W/m² of outgoing heat radiation and a planetary albedo of 0.28 (with 2 W/m² of
   unexplained imbalance at the top of the atmosphere). The four models of the THAI comparison
   (Turbet et al. 2022, table 4) give 213 to 220 K, 160 to 164 W/m² and 0.27 to 0.30.
+  *Hab 1, the ocean planet:* after 1500 orbits from the prescribed 300 K start, with the mean
+  temperature changing by less than 0.1 K per hundred orbits, ExoGCM gives 241 K and a
+  planetary albedo of 0.25, with open water on 14 % of the globe under the star; the four
+  models give 232 to 246 K and 0.22 to 0.28 (Sergeev et al. 2022, table 4).
 - Earth with continents gives the right patterns (trade winds, jet streams, rain belts, snow
   and sea ice in the right places), but with gray radiation it is about 13 K too cold and has
   too much sea ice.
 - Mars reproduces the seasonal breathing of the CO2 atmosphere.
 
-What has **not** been done: a comparison of the wet cases (THAI Hab 1: the published models
-give a global mean of 232 to 246 K after long runs; Sergeev et al. 2022), of the Earth with
-band radiation against observations, of whole climates with ExoPlaSim, or of the flow solver
+What has **not** been done: more than these global means (maps, day and night sides, clouds,
+circulation), the CO2-dominated THAI cases (Ben 2, Hab 2), the Earth with band radiation
+against observations, of whole climates with ExoPlaSim, or of the flow solver
 with published Held-Suarez statistics. Until then, numbers from this model are estimates.
 
 ## When something goes wrong

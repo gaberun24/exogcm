@@ -1,0 +1,33 @@
+# ExoGCM on an NVIDIA GPU with Docker (Windows: Docker Desktop with the WSL2 backend;
+# Linux: Docker with the NVIDIA container toolkit). From this folder:
+#
+#     docker compose up -d --build        first time: builds the image (about 10 GB on disk)
+#     open http://localhost:8050
+#     docker compose logs -f              what the server says
+#     docker compose down                 stop
+#
+# The code, the downloaded data (data/), the runs (runs/) and the cache of compiled programs
+# (cache/) stay in this folder on your disk; the image holds only Python and JAX.
+services:
+  exogcm:
+    build:
+      context: .
+      dockerfile: docker/Dockerfile
+    image: exogcm-gpu
+    command: ["python", "-m", "exogcm.gui", "--host", "0.0.0.0", "--port", "8050", "--runs", "/runs", "--no-open"]
+    ports:
+      - "127.0.0.1:${EXOGCM_PORT:-8050}:8050"      # only this computer can reach it
+    volumes:
+      - .:/exogcm
+      - ./runs:/runs
+      - ./cache:/cache
+    environment:
+      - JAX_COMPILATION_CACHE_DIR=/cache/jax
+    restart: unless-stopped
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: all
+              capabilities: [gpu]

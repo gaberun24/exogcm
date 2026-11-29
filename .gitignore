@@ -1,0 +1,29 @@
+# Upstream ExoPlaSim checkout (reference only, ~240 MB, own license and history)
+/ExoPlaSim/
+
+# Model output and large reference data
+/runs/
+/cache/
+# downloaded data (python -m exogcm.fetch): absorption tables, maps; your own presets
+/data/
+*.npz
+*.nc
+
+# Python
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.venv/
+venv/
+*.egg-info/
+build/
+dist/
+
+# Editors / OS
+.vscode/
+.idea/
+Thumbs.db
+.DS_Store
+
+# this machine's settings for tools/remote.sh
+/tools/remote.env

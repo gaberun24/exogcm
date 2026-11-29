@@ -1,0 +1,34 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "exogcm"
+version = "0.1.0a1"
+description = "GPU-capable climate model for rocky exoplanets (JAX rewrite of PlaSim/ExoPlaSim)"
+readme = "README.md"
+license = "GPL-2.0-only"
+license-files = ["LICENSE"]
+requires-python = ">=3.11"
+dependencies = ["numpy>=1.26", "jax>=0.4.30", "scipy>=1.11", "h5py>=3.9", "pillow>=10"]
+
+[project.optional-dependencies]
+# NVIDIA GPU (Linux, or Windows through WSL2 / Docker): JAX with CUDA 12
+gpu = ["jax[cuda12]>=0.4.30"]
+test = ["pytest>=8"]
+
+[project.scripts]
+exogcm = "exogcm.gui.__main__:main"
+
+[project.urls]
+Homepage = "https://github.com/gaberun24/exogcm"
+
+[tool.setuptools.package-data]
+exogcm = ["gui/static/*"]
+
+[tool.setuptools.packages.find]
+include = ["exogcm*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+markers = ["gpu: needs a CUDA device (skipped otherwise)"]

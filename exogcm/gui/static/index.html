@@ -1,0 +1,2552 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ExoGCM</title>
+<style>
+:root {
+  --bg: #0f1419; --panel: #171e26; --panel2: #1d2630; --line: #2a3540; --text: #e3e8ee;
+  --muted: #8b98a6; --accent: #4fb3c8; --accent2: #e0a050; --ok: #5fbf7f; --warn: #e0b050;
+  --err: #e06060; --radius: 8px;
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; font-size: 14px;
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--text); }
+header { display: flex; align-items: center; gap: 24px; padding: 10px 20px;
+         background: var(--panel); border-bottom: 1px solid var(--line); position: sticky; top: 0; z-index: 5; }
+header h1 { font-size: 18px; margin: 0; letter-spacing: .5px; }
+header h1 span { color: var(--accent); }
+header .sub { color: var(--muted); font-size: 12px; }
+nav { display: flex; gap: 4px; margin-left: 12px; }
+nav button { background: none; border: none; color: var(--muted); padding: 8px 14px; border-radius: 6px;
+             cursor: pointer; font-size: 14px; }
+nav button.active { background: var(--panel2); color: var(--text); }
+nav button:hover { color: var(--text); }
+#serverinfo { margin-left: auto; color: var(--muted); font-size: 12px; }
+.unitsw { display: flex; border: 1px solid var(--line); border-radius: 6px; overflow: hidden; }
+.unitsw button { background: none; border: none; color: var(--muted); padding: 5px 10px; cursor: pointer; font-size: 13px; }
+.unitsw button.on { background: var(--accent); color: #062029; font-weight: 600; }
+main { padding: 18px 20px; max-width: 1500px; margin: 0 auto; }
+.tab { display: none; } .tab.active { display: block; }
+.grid { display: grid; gap: 16px; }
+.cols-2 { grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); }
+.cols-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+@media (max-width: 1000px) { .cols-2, .cols-3 { grid-template-columns: 1fr; } }
+.card { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); padding: 14px 16px; }
+.card h2 { font-size: 13px; text-transform: uppercase; letter-spacing: .8px; color: var(--muted);
+           margin: 0 0 12px; font-weight: 600; }
+.form { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 10px 14px; }
+label { display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: var(--muted); }
+input, select { background: var(--panel2); color: var(--text); border: 1px solid var(--line);
+                border-radius: 6px; padding: 6px 8px; font-size: 13px; width: 100%; }
+input:focus, select:focus { outline: 1px solid var(--accent); }
+label.check { flex-direction: row; align-items: center; gap: 8px; margin-top: 18px; }
+label.check input { width: auto; }
+.btn { background: var(--accent); color: #062029; border: none; border-radius: 6px; padding: 8px 16px;
+       font-weight: 600; cursor: pointer; font-size: 13px; }
+.btn:disabled { opacity: .4; cursor: default; }
+input:disabled, select:disabled { opacity: .4; }
+.btn.secondary { background: var(--panel2); color: var(--text); border: 1px solid var(--line); }
+.btn.danger { background: var(--err); color: #fff; }
+a.btn { text-decoration: none; display: inline-block; }
+a.btn.off { opacity: .4; pointer-events: none; }
+.btn.chip { padding: 5px 11px; font-size: 13px; }
+.btn.chip.on { background: var(--accent); color: #062029; border-color: var(--accent); }
+.flowwrap { position: relative; width: 100%; aspect-ratio: 2 / 1; background: #0b0f14; border-radius: 6px; overflow: hidden; }
+.flowwrap canvas { position: absolute; left: 0; top: 0; width: 100%; height: 100%; }
+.flowwrap.globe { cursor: grab; touch-action: none; }
+.flowwrap.globe.dragging { cursor: grabbing; }
+.maptip { position: absolute; pointer-events: none; z-index: 3; background: rgba(12, 16, 22, .93); border: 1px solid var(--line);
+  border-radius: 6px; padding: 6px 9px; font-size: 12px; line-height: 1.5; white-space: nowrap; color: var(--text); }
+.maptip b { font-weight: 600; }
+.mapbox { position: relative; }
+.flowlegend { display: flex; flex-wrap: wrap; gap: 16px; align-items: center; margin-top: 10px; font-size: 13px; }
+.flowlegend i { display: inline-block; width: 22px; height: 4px; border-radius: 2px; margin-right: 6px; vertical-align: middle; }
+.flowlegend .bar { display: inline-block; width: 140px; height: 10px; border-radius: 3px; vertical-align: middle; margin: 0 6px; }
+.row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+.muted { color: var(--muted); }
+.small { font-size: 12px; }
+table { width: 100%; border-collapse: collapse; font-size: 13px; }
+th, td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--line); }
+th { color: var(--muted); font-weight: 500; font-size: 12px; }
+tr.sel td { background: var(--panel2); }
+tbody tr { cursor: pointer; } tbody tr:hover td { background: #1a222b; }
+.badge { display: inline-block; padding: 2px 8px; border-radius: 10px; font-size: 11px; font-weight: 600;
+         background: var(--panel2); color: var(--muted); }
+.badge.running, .badge.starting, .badge.queued { background: #173540; color: var(--accent); }
+.badge.finished { background: #183424; color: var(--ok); }
+.badge.failed { background: #3a1c1c; color: var(--err); }
+.badge.stopped { background: #3a321a; color: var(--warn); }
+.problems { color: var(--err); font-size: 12px; margin: 8px 0 0; padding-left: 18px; }
+.problems li.remark { color: var(--warn); }
+.kv { display: grid; grid-template-columns: auto 1fr; gap: 6px 14px; font-size: 13px; }
+.kv div:nth-child(odd) { color: var(--muted); }
+.comp td input { padding: 4px 6px; }
+.bar { height: 6px; background: var(--panel2); border-radius: 3px; overflow: hidden; }
+.bar > div { height: 100%; background: var(--accent); width: 0; transition: width .4s; }
+canvas { display: block; max-width: 100%; }
+.chart { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); padding: 10px; }
+.chart .t { font-size: 12px; color: var(--muted); margin-bottom: 4px; }
+pre.log { background: #0b1015; border: 1px solid var(--line); border-radius: 6px; padding: 8px;
+          font-size: 11px; color: var(--muted); white-space: pre-wrap; max-height: 160px; overflow: auto; margin: 0; }
+.mapwrap { position: relative; }
+.empty { color: var(--muted); padding: 30px 0; text-align: center; }
+.hint { font-size: 12px; color: var(--muted); margin-top: 8px; line-height: 1.45; }
+details.adv { margin-top: 12px; border-top: 1px solid var(--line); padding-top: 8px; }
+details.adv > summary { cursor: pointer; font-size: 12px; color: var(--muted); }
+details.adv[open] > summary { margin-bottom: 10px; }
+.scale .lbl { font-size: 12px; color: var(--muted); }
+.scale .top { display: flex; gap: 8px; align-items: center; margin-top: 4px; flex-wrap: wrap; }
+.scale .top input { max-width: 130px; }
+.scale .top select { max-width: 100px; }
+.scale .say { font-size: 12px; color: var(--muted); }
+.scale input[type=range], .gas input[type=range] { width: 100%; padding: 0; accent-color: var(--accent); }
+.scale input[type=range] { margin-top: 10px; }
+.scale .marks { position: relative; height: 24px; margin: 2px 8px 0; }
+.scale .marks button { position: absolute; top: 0; transform: translateX(-50%); background: none; border: 0;
+  color: var(--muted); font-size: 11px; cursor: pointer; padding: 6px 4px 0; white-space: nowrap; }
+.scale .marks button::before { content: ""; position: absolute; left: 50%; top: 0; width: 1px; height: 5px; background: var(--muted); }
+.scale .marks button:hover { color: var(--accent); }
+.mix { display: flex; height: 12px; border-radius: 4px; overflow: hidden; background: var(--panel2); margin: 10px 0 6px; }
+.mix > div { height: 100%; min-width: 0; }
+.gas { display: grid; grid-template-columns: 62px minmax(90px, 1fr) 104px 84px 58px 74px; gap: 10px; align-items: center; padding: 4px 0; }
+.gas .name { font-size: 13px; color: var(--text); white-space: nowrap; }
+.gas .dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 6px; }
+.gas .pct { display: flex; align-items: center; gap: 4px; font-size: 12px; color: var(--muted); }
+.gas .pct input { padding: 4px 6px; }
+.gas label.check { margin-top: 0; gap: 5px; }
+.gas .btn { padding: 4px 8px; font-size: 12px; }
+.gas.fixed input[type=range] { opacity: .35; }
+.starpic { position: relative; width: 150px; height: 150px; flex: none; }
+.starpic > div { position: absolute; left: 50%; top: 50%; border-radius: 50%; transform: translate(-50%, -50%); }
+.starpic .sun { border: 1px dashed var(--muted); }
+.starpic .cap { position: absolute; left: 0; right: 0; bottom: -4px; top: auto; transform: none; border-radius: 0;
+  text-align: center; font-size: 11px; color: var(--muted); }
+.startrack { height: 6px; border-radius: 3px; margin: 2px 8px 0; }
+.outlook { display: grid; gap: 10px; font-size: 13px; line-height: 1.45; }
+.outlook .k { color: var(--muted); font-size: 11px; text-transform: uppercase; letter-spacing: .6px; }
+.outlook .warn { color: var(--warn); }
+.plrows { display: grid; gap: 12px; }
+.plrow { display: grid; grid-template-columns: minmax(0, 1fr) 86px; gap: 3px 10px; align-items: center; }
+.plrow .lbl { grid-column: 1 / -1; font-size: 12px; color: var(--muted); }
+.plrow input[type=range] { width: 100%; padding: 0; accent-color: var(--accent); }
+.plrow .say { grid-column: 1 / -1; font-size: 12px; color: var(--muted); }
+#plCanvas { width: 100%; border: 1px solid var(--line); border-radius: 6px; cursor: crosshair; background: #171e26; }
+.celsius { color: var(--muted); }
+</style>
+</head>
+<body>
+<header>
+  <div><h1>Exo<span>GCM</span></h1><div class="sub">Rocky exoplanet climate model</div></div>
+  <nav>
+    <button data-tab="setup" class="active">Setup</button>
+    <button data-tab="planet">Planet</button>
+    <button data-tab="monitor">Run monitor</button>
+    <button data-tab="results">Results</button>
+  </nav>
+  <div id="serverinfo">connecting…</div>
+  <div class="unitsw" title="Temperature unit for maps and charts">
+    <button id="unitK" class="on">K</button><button id="unitC">°C</button>
+  </div>
+</header>
+
+<main>
+<!-- ============================== SETUP ============================== -->
+<section id="setup" class="tab active">
+  <div class="grid cols-2">
+    <div class="grid">
+      <div class="card">
+        <h2>Start from a preset</h2>
+        <div class="row">
+          <select id="presetSel" style="max-width: 360px"></select>
+          <button class="btn secondary" id="loadPreset">Load preset</button>
+          <span class="muted small">Presets fill in all fields below; edit anything before starting.</span>
+        </div>
+        <div class="row" style="margin-top: 8px">
+          <input id="presetName" placeholder="a name for these settings" style="max-width: 360px">
+          <button class="btn secondary" id="savePreset">Save as my preset</button>
+          <button class="btn secondary" id="delPreset" style="display: none">Delete this preset</button>
+          <span class="muted small" id="presetMsg">Your own presets (★) are files in the data folder, under presets.</span>
+        </div>
+        <div class="row" style="margin-top: 8px">
+          <select id="runSel" style="max-width: 360px"></select>
+          <button class="btn secondary" id="loadRun">Load the settings of this run</button>
+          <span class="muted small" id="loadRunMsg">An earlier run as the starting point: change what you want, then start a new one.</span>
+        </div>
+      </div>
+      <div class="card" id="dataCard">
+        <h2>Data</h2>
+        <div class="small muted" id="dataIntro">The model runs without any download: gray radiation, no map. Band radiation (the real absorption of the gases) and Earth's map need files that are fetched once.</div>
+        <div id="dataRows" style="margin-top: 8px"></div>
+        <div class="row" style="margin-top: 8px">
+          <button class="btn secondary" id="dataBasic">Download what the built-in presets need (0.8 GB)</button>
+          <span class="small muted" id="dataMsg"></span>
+        </div>
+      </div>
+      <div class="card"><h2>Run</h2><div class="form" id="f-run"></div></div>
+      <div class="card"><h2>Planet</h2><div class="form" id="f-planet"></div></div>
+      <div class="card"><h2>Star</h2>
+        <div class="row" style="align-items: flex-start; gap: 18px; flex-wrap: nowrap">
+          <div id="starPic" class="starpic"></div>
+          <div style="flex: 1; min-width: 0">
+            <div class="row"><select id="starSel" style="max-width: 260px"></select><span id="starSay" class="small muted"></span></div>
+            <div class="scale" style="margin-top: 12px">
+              <div class="lbl">Colour: how hot its surface is</div>
+              <div class="top"><input type="number" id="starT" step="10" min="2300" max="10000"><span class="say">K</span><span id="starType" class="say"></span></div>
+              <input type="range" id="starTr" min="2500" max="7300" step="10">
+              <div class="startrack" id="starTrack"></div>
+            </div>
+            <label class="check" style="margin-top: 12px"><input type="checkbox" id="starNormal">An ordinary star: its size and mass follow from its colour</label>
+            <div class="form" style="margin-top: 10px; grid-template-columns: 1fr 1fr">
+              <div class="scale"><div class="lbl">Size (radius, Sun = 1)</div>
+                <div class="top"><input type="number" id="starR" step="any" min="0.05"></div>
+                <input type="range" id="starRr" min="0" max="1000" step="1"></div>
+              <div class="scale"><div class="lbl">Mass (Sun = 1)</div>
+                <div class="top"><input type="number" id="starM" step="any" min="0.05"></div>
+                <input type="range" id="starMr" min="0" max="1000" step="1"></div>
+            </div>
+          </div>
+        </div>
+        <div class="hint">The colour matters to the climate: the band radiation takes the star's spectrum from it. A cooler, redder
+          star sends more of its light as infrared, which air absorbs more and scatters less. When you change the star, the planet
+          stays at its distance, so its light and its year change. Sizes and masses of ordinary stars: E. Mamajek's table of dwarf stars (2022).</div>
+      </div>
+      <div class="card"><h2>Orbit</h2>
+        <div id="scale-orbit-distance"></div>
+        <div id="scale-orbit-stellar_flux" style="margin-top: 12px"></div>
+        <label class="check" style="margin-top: 4px"><input type="checkbox" id="orbitLink" checked>Kepler's law: the length of the year follows from
+          the star and the distance</label>
+        <div class="form" id="f-orbit" style="margin-top: 14px"></div></div>
+      <div class="card">
+        <h2>Atmosphere</h2>
+        <div id="scale-atmosphere-surface_pressure"></div>
+        <h2 style="margin-top: 18px">What the air is made of</h2>
+        <div class="hint" style="margin-top: 0">The gases always add up to 100%: raising one lowers the others in
+          proportion. Tick “hold” to keep a gas where it is. Small amounts are easier to type than to drag.</div>
+        <div class="mix" id="compMix"></div>
+        <div id="compRows"></div>
+        <div class="row" style="margin-top: 8px">
+          <select id="addGasSel" style="max-width: 110px"></select>
+          <button class="btn secondary" id="addGas">Add gas</button>
+          <span id="compSum" class="small muted"></span>
+        </div>
+        <h2 style="margin-top: 18px">Weather and radiation</h2>
+        <div class="form" id="f-atmosphere"></div>
+        <label class="check" style="margin-top: 12px"><input type="checkbox" id="startAuto">Start from the estimate: the air and the ground begin near the temperatures expected for this planet</label>
+        <div class="hint" id="startSay" style="margin-top: 4px"></div>
+        <div class="hint">Water that should evaporate, make clouds and fall as rain or snow is the water cycle switch,
+          not a gas in the list above. It needs a source on the surface: a sea (the sea level of the map below) or wet ground.</div>
+      </div>
+      <div class="card"><h2>Ocean</h2><div class="form" id="f-ocean"></div>
+        <div class="small muted" style="margin-top: 8px" id="oceanNote"></div></div>
+      <div class="card"><h2>Surface</h2><div class="form" id="f-surface"></div>
+        <h2 style="margin-top: 16px">Map: topography, land and sea</h2>
+        <div class="form">
+          <label>Map<select id="mapSel"></select></label>
+          <label>Sea level given as<select id="seaMode">
+            <option value="sea_level_m">sea level (m)</option>
+            <option value="ocean_fraction">ocean share of the surface</option>
+            <option value="water_layer_m">water amount (global layer, m)</option></select></label>
+          <label>Value<input id="seaVal" type="number" step="any"></label>
+          <label>Land albedo (snow-free)<input id="mapLandAlbedo" type="number" step="any"></label>
+        </div>
+        <details class="adv"><summary>Advanced</summary><div class="form">
+          <label>Land model<select id="mapLandModel">
+            <option value="soil">soil layers, snow, soil water</option>
+            <option value="slab">one layer (slab)</option></select></label>
+          <label>Soil water capacity (mm)<input id="mapFieldCap" type="number" step="any"></label>
+          <label>Glacier above (m; empty: none)<input id="mapGlacier" type="number" step="any"></label>
+          <label>Land roughness length (m)<input id="mapRough" type="number" step="any"></label>
+          <label>Slab land heat capacity (J m⁻² K⁻¹)<input id="mapLandHeat" type="number" step="any"></label>
+          <label>Slab land wetness (0–1)<input id="mapLandWet" type="number" step="any"></label>
+          <label class="check"><input id="mapPlasim" type="checkbox">PlaSim map: its glaciers, soil water capacity and land albedo</label>
+          <label>Mountain smoothing f(N) (empty: none)<input id="mapFilter" type="number" step="any"></label>
+        </div></details>
+        <div id="mapBox" style="display: none; margin-top: 10px">
+          <input type="range" id="seaSlider" min="0" max="1000" step="1" style="width: 100%; padding: 0">
+          <div class="small muted" id="seaRange" style="display: flex; justify-content: space-between"></div>
+          <canvas id="mapPrev" width="720" height="330" style="margin-top: 8px"></canvas>
+          <div class="small" id="mapInfo" style="margin-top: 6px"></div>
+        </div>
+        <details style="margin-top: 12px">
+          <summary class="small muted" style="cursor: pointer">Import an elevation map (PNG, NPY, NPZ)</summary>
+          <div class="small muted" style="margin: 8px 0">An equirectangular map of the whole planet: rows from the
+            north pole to the south pole, columns eastward from 180° W; heights include the sea floor. A grayscale
+            PNG (8 or 16 bit) needs the heights of black and of white; NumPy arrays are in metres.</div>
+          <div class="form">
+            <label>File<input id="upFile" type="file" accept=".png,.npy,.npz"></label>
+            <label>Name<input id="upName" type="text" placeholder="e.g. my_planet"></label>
+            <label>Height of black (m)<input id="upMin" type="number" step="any"></label>
+            <label>Height of white (m)<input id="upMax" type="number" step="any"></label>
+          </div>
+          <div class="row" style="margin-top: 8px"><button class="btn secondary" id="upBtn">Import</button>
+            <span class="small muted" id="upMsg"></span></div>
+        </details>
+      </div>
+      <div class="card small muted">
+        <h2>About this model</h2>
+        Spectral dynamical core ported from PlaSim/ExoPlaSim, running on the GPU with JAX.
+        This development version has gray or correlated-k band radiation, a slab ocean with
+        optional topography, land and sea (soil layers, snow, soil water and glaciers on land),
+        a water cycle with moist convection and clouds,
+        and one condensable gas with surface ice and variable atmospheric mass. Results are
+        qualitative. Credits: PlaSim (University of Hamburg) and ExoPlaSim (A. Paradise et al.).
+      </div>
+    </div>
+    <div class="grid" style="align-content: start; align-self: start; position: sticky; top: 76px; max-height: calc(100vh - 92px); overflow-y: auto">
+      <div class="card">
+        <h2>What to expect</h2>
+        <div id="outlook" class="outlook"></div>
+        <div id="estimate" class="outlook" style="margin-top: 10px"></div>
+      </div>
+      <div class="card">
+        <h2>Summary</h2>
+        <div class="kv" id="summary"></div>
+        <ul class="problems" id="problems"></ul>
+        <div class="row" style="margin-top: 14px">
+          <button class="btn" id="startRun">Start run</button>
+          <span id="startMsg" class="small muted"></span>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============================== MONITOR ============================== -->
+<section id="planet" class="tab">
+  <div class="card" id="plOld" style="display: none; margin-bottom: 14px; color: var(--warn)">The server is older than this page: restart it to use the Planet tab.</div>
+  <div class="grid cols-2">
+    <div class="grid">
+      <div class="card">
+        <h2>The body</h2>
+        <div id="plMassBox"></div>
+        <div class="plrows" id="plBody" style="margin-top: 10px"></div>
+        <label class="check" style="margin-top: 12px"><input type="checkbox" id="plOrdinary" checked>An ordinary rocky planet: the radius follows from the mass and the iron core</label>
+        <div class="form" style="margin-top: 10px"><label>Radius (km)<input id="plRadius" type="number" step="any" min="1"></label></div>
+        <div class="outlook" id="plBodyOut" style="margin-top: 10px"></div>
+        <div class="row" style="margin-top: 10px">
+          <button class="btn secondary" id="plFromSetup">Take radius and gravity from Setup</button>
+          <button class="btn secondary" id="plToSetup">Use in Setup</button>
+          <span class="small muted" id="plBodyMsg"></span>
+        </div>
+      </div>
+      <div class="card">
+        <h2>Heat from the inside</h2>
+        <div class="plrows" id="plHeat"></div>
+        <div class="form" style="margin-top: 12px"><label>Tides: how easily the body is kneaded<select id="plK2Q">
+          <option value="0.003">cold, stiff rock (like Mars)</option>
+          <option value="0.025">rock with oceans (like the Earth)</option>
+          <option value="0.015">partly molten inside (like Io)</option>
+          <option value="0">no tides</option></select></label></div>
+        <div class="outlook" id="plHeatOut" style="margin-top: 10px"></div>
+        <div class="row" style="margin-top: 10px">
+          <button class="btn secondary" id="plHeatUse">Use as the geothermal heat flux in Setup</button>
+          <span class="small muted" id="plHeatMsg"></span>
+        </div>
+      </div>
+      <div class="card">
+        <h2>Terrain</h2>
+        <div class="form">
+          <label>Crust<select id="plTect">
+            <option value="plates">moving plates (like the Earth)</option>
+            <option value="one_plate">one rigid plate (like Mars or Venus)</option></select></label>
+          <label>Random seed<input id="plSeed" type="number" step="1" min="0"></label>
+          <label>Size of the saved map<select id="plWidth">
+            <option value="1024">1024 × 512 (about 15 seconds)</option>
+            <option value="2048">2048 × 1024 (about a minute; the finest a map is stored at)</option></select></label>
+          <label>Start from a saved world<select id="plFromMap"></select></label>
+        </div>
+        <div class="plrows" id="plTerr" style="margin-top: 12px"></div>
+        <div class="small muted" id="plLimits" style="margin-top: 12px"></div>
+        <div class="row" style="margin-top: 10px">
+          <button class="btn secondary" id="plDice">Another random world</button>
+          <span class="small muted" id="plGenMsg"></span>
+        </div>
+      </div>
+    </div>
+    <!-- (the map stays in view while the sliders on the left are moved) -->
+    <div class="grid" style="align-content: start; align-self: start; position: sticky; top: 64px; max-height: calc(100vh - 76px); overflow-y: auto">
+      <div class="card">
+        <h2>The map</h2>
+        <div class="row">
+          <select id="plView" style="max-width: 130px"><option value="relief">relief</option><option value="plates">plates</option></select>
+          <label class="check" style="margin-top: 0"><input type="checkbox" id="plSeaOn" checked>sea level (m)</label>
+          <input id="plSea" type="number" step="50" style="max-width: 110px">
+          <span class="small muted" id="plCursor"></span>
+        </div>
+        <canvas id="plCanvas" width="512" height="256" style="margin-top: 8px"></canvas>
+        <div class="small muted" id="plMapMsg" style="margin-top: 4px">A quick preview follows the sliders; the saved map is made at the size chosen on the left.</div>
+        <div class="outlook" id="plInfo" style="margin-top: 10px"></div>
+        <div class="row" style="margin-top: 12px">
+          <input id="plName" placeholder="name of the map" style="max-width: 190px">
+          <button class="btn" id="plSave">Save as a surface map</button>
+          <button class="btn secondary" id="plUse" disabled>Use in Setup</button>
+        </div>
+        <div class="small muted" id="plSaveMsg" style="margin-top: 6px"></div>
+      </div>
+      <div class="card small muted">
+        <h2>How the terrain is made</h2>
+        Plates are scattered over the sphere; each turns about its own axis. Where two meet, their relative speed
+        decides what is built: a mountain belt where continents collide, a volcanic arc and a trench where ocean floor
+        dives, a rift or a mid-ocean ridge where they part, a fault where they slide. Shield volcanoes rise over a hot
+        spot, craters follow the size distribution measured on Mars, and rivers cut valleys and fill basins.
+        <b>What the physics fixes:</b> a crust carries about the same load everywhere, so mountains, trenches and
+        volcanoes are as high as on the Earth and Mars divided by the gravity. <b>What is free:</b> the number of
+        plates, their speed, the age of the surface, the seed. The plates are a snapshot: continents do not drift,
+        and there is no isostasy in it.
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============================== RUN MONITOR ============================== -->
+<section id="monitor" class="tab">
+  <div class="card" style="margin-bottom: 16px">
+    <div class="row">
+      <select id="monRun" style="max-width: 420px"></select>
+      <span id="monBadge" class="badge">–</span>
+      <span id="monInfo" class="small muted"></span>
+      <span style="margin-left: auto"></span>
+      <a class="btn secondary off" id="monDownload" download>Download (.zip)</a>
+      <button class="btn danger" id="stopRun">Stop run</button>
+    </div>
+    <div class="bar" style="margin-top: 10px"><div id="monBar"></div></div>
+  </div>
+  <div class="grid cols-3" id="monCharts"></div>
+  <div class="card" id="monEnergy" style="margin-top: 16px; display: none">
+    <h2 style="margin: 0 0 8px">Energy balance <span class="small muted">(global means, latest output)</span></h2>
+    <div class="grid cols-3">
+      <div class="chart"><div class="t">Absorbed stellar vs outgoing longwave (W/m²)</div><canvas id="ch-energy-toa" width="440" height="170"></canvas></div>
+      <div class="chart"><div class="t">Net energy flux, positive = gain (W/m²)</div><canvas id="ch-energy-net" width="440" height="170"></canvas></div>
+      <div class="kv small" id="energyTable"></div>
+    </div>
+  </div>
+  <div class="grid cols-2" style="margin-top: 16px">
+    <div class="card">
+      <div class="row" style="margin-bottom: 8px">
+        <h2 style="margin: 0">Latest snapshot</h2>
+        <select id="monField" style="width: auto"></select>
+        <select id="monLevel" style="width: auto"></select>
+        <span id="monTime" class="small muted"></span>
+      </div>
+      <div class="mapbox"><canvas id="monMap" width="720" height="380"></canvas><div class="maptip" id="monTip" hidden></div></div>
+    </div>
+    <div class="card"><h2>Progress log</h2><pre class="log" id="monLog"></pre>
+      <h2 style="margin-top: 14px">Run settings</h2><div class="kv small" id="monCfg"></div></div>
+  </div>
+</section>
+
+<!-- ============================== RESULTS ============================== -->
+<section id="results" class="tab">
+  <div class="grid cols-2">
+    <div class="card">
+      <div class="row" style="margin-bottom: 10px">
+        <h2 style="margin: 0">Field</h2>
+        <select id="resField" style="width: auto"></select>
+        <select id="resLevel" style="width: auto"></select>
+        <button class="btn secondary" id="resPlay">Play</button>
+        <span id="resTime" class="small muted"></span>
+      </div>
+      <div class="mapbox"><canvas id="resMap" width="720" height="380"></canvas><div class="maptip" id="resTip" hidden></div></div>
+      <input type="range" id="resSlider" min="0" max="0" value="0" style="margin-top: 10px">
+    </div>
+    <div class="card">
+      <div class="row" style="margin-bottom: 10px">
+        <h2 style="margin: 0">Runs</h2>
+        <span style="margin-left: auto"></span>
+        <a class="btn secondary off" id="resDownload" download>Download selected (.zip)</a>
+      </div>
+      <table><thead><tr><th>Run</th><th>State</th><th>Outputs</th><th>Started</th></tr></thead>
+        <tbody id="runTable"></tbody></table>
+      <div id="noRuns" class="empty" hidden>No runs yet. Start one on the Setup tab.</div>
+    </div>
+  </div>
+  <div class="card" style="margin-top: 16px">
+    <div class="row" style="margin-bottom: 10px; flex-wrap: wrap; gap: 6px">
+      <h2 style="margin: 0 8px 0 0">Flow</h2>
+      <button class="btn secondary chip" data-flow="wind0">Wind near the surface</button>
+      <button class="btn secondary chip" data-flow="wind1">Wind aloft</button>
+      <button class="btn secondary chip" data-flow="oc0">Ocean, top layer</button>
+      <button class="btn secondary chip" data-flow="oc1">Ocean, lower layer</button>
+      <span class="small muted" style="margin-left: 10px">view</span>
+      <button class="btn secondary chip on" data-view="map">Map</button>
+      <button class="btn secondary chip" data-view="globe">Globe</button>
+      <button class="btn secondary chip" data-face="0" id="flowViewDay">Day side</button>
+      <button class="btn secondary chip" data-face="180" id="flowViewNight">Night side</button>
+      <span class="small muted" style="margin-left: 10px">over</span>
+      <select id="flowBg" style="width: auto"></select>
+      <button class="btn secondary chip" id="flowRelief" title="shade the real terrain of the map over the field">Relief</button>
+      <select id="flowAvg" style="width: auto">
+        <option value="1">this output</option>
+        <option value="6">mean of the last 6 outputs</option>
+        <option value="12">mean of the last 12 outputs</option>
+      </select>
+      <button class="btn secondary chip" id="flowPause">Pause</button>
+      <span class="small muted">tempo</span>
+      <input type="range" id="flowTempo" min="1" max="12" step="0.5" value="5" style="width: 130px">
+      <span id="flowTime" class="small muted" style="margin-left: auto"></span>
+    </div>
+    <div class="flowwrap" id="flowWrap"><canvas id="flowBack"></canvas><canvas id="flowParts"></canvas>
+      <div class="maptip" id="flowTip" hidden></div></div>
+    <div class="flowlegend" id="flowLegend"></div>
+    <div class="small muted" style="margin-top: 6px">Every streak is an air or water parcel carried by the flow of its layer; its length shows the speed
+      (wind and ocean each have their own scale, given in the legend, so that both show). Point at the map to read the values there; drag the globe
+      to turn it. The time slider and Play above move this map too.</div>
+  </div>
+</section>
+</main>
+
+<script>
+"use strict";
+const $ = (id) => document.getElementById(id);
+const api = async (path, opts) => {
+  const r = await fetch(path, opts);
+  const j = await r.json();
+  if (!r.ok) throw new Error(j.error || r.statusText);
+  return j;
+};
+let META = null, CONFIG = null, RUNS = [], MON_ID = null, RES_ID = null, RES_DETAIL = null;
+
+// ---------------------------------------------------------------- temperature unit
+let TUNIT = "K";
+try { if (localStorage.getItem("exogcm.tunit") === "C") TUNIT = "C"; } catch (e) { /* no storage */ }
+function setUnit(u) {
+  TUNIT = u;
+  try { localStorage.setItem("exogcm.tunit", u); } catch (e) { /* no storage */ }
+  $("unitK").classList.toggle("on", u === "K"); $("unitC").classList.toggle("on", u === "C");
+  buildCharts();
+  if ($("monitor").classList.contains("active")) refreshMonitor();
+  if ($("results").classList.contains("active")) drawResult();
+}
+$("unitK").onclick = () => setUnit("K"); $("unitC").onclick = () => setUnit("C");
+// convert a snapshot whose units are K into the chosen unit (display only)
+function toUnit(snap) {
+  if (!snap || snap.units !== "K" || TUNIT === "K") return snap;
+  const c = (v) => v === null ? null : v - 273.15;
+  return { ...snap, units: "°C", min: snap.min - 273.15, max: snap.max - 273.15,
+           data: snap.data.map(row => row.map(c)) };
+}
+
+// ---------------------------------------------------------------- tabs
+document.querySelectorAll("nav button").forEach(b => b.onclick = () => showTab(b.dataset.tab));
+function showTab(name) {
+  document.querySelectorAll("nav button").forEach(b => b.classList.toggle("active", b.dataset.tab === name));
+  document.querySelectorAll(".tab").forEach(t => t.classList.toggle("active", t.id === name));
+  if (name === "planet") openPlanet();
+  if (name === "monitor") refreshMonitor();
+  if (name === "results") refreshResults();
+}
+
+// ---------------------------------------------------------------- form spec
+const SPEC = {
+  // [key, label, type, option, advanced]; type "scale": a slider with reference marks (see buildScale)
+  run: [
+    ["name", "Run name", "text"],
+    ["restart_from", "Continue from run (its saved state; another resolution is fine)", "select", () => [["", "— start from rest"]]],
+    ["truncation", "Resolution", "select", () => META.truncations.map(t => [t, `T${t} (${t === 21 ? "64×32" : t === 31 ? "96×48" : t === 42 ? "128×64" : t === 63 ? "192×96" : "256×128"})`])],
+    ["duration_days", "Duration (planet days)", "number", "any"],
+    ["output_every_hours", "Output every (hours)", "number", "any"],
+    ["levels", "Vertical levels", "number", 1, true],
+    ["steps_per_day", "Time steps per planet day", "number", 1, true],
+    ["precision", "Precision", "select", () => [[64, "double (64-bit)"], [32, "single (32-bit)"]], true],
+  ],
+  planet: [
+    ["radius_km", "Radius (km)", "number", "any"],
+    ["gravity", "Surface gravity (m/s²)", "number", "any"],
+    ["rotation_period_hours", "Rotation period, sidereal (h)", "number", "any"],
+  ],
+  orbit: [
+    ["stellar_flux", "Light from the star at the planet", "scale", {
+      min: 10, max: 10000, units: [["W/m²", 1, true], ["× Earth", 1361, false]],
+      marks: [[50, "Jupiter"], [586, "Mars"], [1361, "Earth"], [2601, "Venus"]],
+      say: S => `${Math.round(100 * S / 1361)}% of the sunlight Earth gets` }],
+    ["year_days", "Orbital period (Earth days)", "number", "any"],
+    ["obliquity", "Axial tilt (°)", "number", "any"],
+    ["tidally_locked", "Tidally locked (one side always faces the star)", "check"],
+    ["eccentricity", "Eccentricity", "number", "any", true],
+    ["ls_perihelion", "Solar longitude of perihelion (°)", "number", "any", true],
+    ["substellar_lon", "Substellar longitude (°)", "number", "any", true],
+  ],
+  atmosphere: [
+    ["surface_pressure", "How much air: pressure at the surface", "scale", {
+      min: 1, max: 2e7, units: [["Pa", 1, true], ["mbar", 100, true], ["bar", 1e5, true]],
+      marks: [[610, "Mars"], [101325, "Earth"], [9.2e6, "Venus"]],
+      say: p => `${cmp(p / 610, "Mars")}, ${cmp(p / 101325, "Earth")}` }],
+    ["condensable", "Gas that can freeze out", "select", () => [["", "none"]].concat(
+        META.species.filter(s => s.condensable).map(s => [s.name, s.name]))],
+    ["radiation", "Radiation", "select", () => [["band", "real gases (bands: correlated-k, CIA, Rayleigh)"], ["gray", "simple gray (one band, set by hand)"]]],
+    ["water", "Water cycle: vapour, clouds, rain and snow", "check"],
+    ["initial_temperature", "Starting temperature of the air (K)", "number", "any"],
+    ["physics", "Physics", "select", () => [["planet", "Planet physics"], ["held_suarez", "Held–Suarez test"]], true],
+    ["ice_albedo", "Albedo of the frozen-out gas", "number", "any", true],
+    ["lw_optical_depth", "Longwave optical depth (gray)", "number", "any", true],
+    ["optical_depth_ps_exponent", "Optical depth ∝ ps^n, n =", "number", "any", true],
+    ["initial_relative_humidity", "Initial relative humidity", "number", "any", true],
+    ["cloud_radiation", "Clouds radiatively active", "check", undefined, true],
+    ["cloud_drop_radius_um", "Cloud drop radius (µm, 4.2–16.6)", "number", "any", true],
+    ["lw_vapour_absorption", "Vapour absorption, gray (m²/kg)", "number", "any", true],
+    ["boundary_layer", "Boundary layer", "select", () => [["plasim", "PlaSim: stability-dependent exchange + vertical mixing"], ["bulk", "bulk drag on the lowest level only"]], true],
+    ["radiation_every_hours", "Radiation every (hours; 0: every step)", "number", "any", true],
+  ],
+  surface: [
+    ["albedo", "Ground albedo (0 dark … 1 white)", "number", "any"],
+    ["sea_ice", "Sea ice", "select", () => [["", "automatic (on with the water cycle)"], ["true", "on"], ["false", "off"]]],
+    ["heat_capacity", "Heat capacity (J m⁻² K⁻¹)", "number", "any", true],
+    ["wetness", "Evaporation from the sea, or from uniform ground (0 dry … 1 open water)", "number", "any", true],
+    ["sea_ice_max_thickness_m", "Sea ice max. thickness (m)", "number", "any", true],
+    ["sea_ice_albedo", "Sea ice albedo (empty: 0.5 to 0.7 with the cold)", "number", "any", true],
+    ["roughness_m", "Roughness of uniform ground (m; empty: 2)", "number", "any", true],
+    ["geothermal_flux", "Geothermal heat flux (W/m²)", "number", "any", true],
+  ],
+  // a sixth entry: the ocean models the field belongs to (it is hidden for the others)
+  ocean: [
+    ["model", "Ocean", "select", () => [["slab", "still water (stores heat, does not move)"], ["two_layer", "two layers: the wind drifts the top one, heat is carried"], ["shallow_water", "flowing ocean: currents in two layers"]]],
+    ["sw.res_deg", "Ocean grid (°): 2 is faster, 1 finer", "number", "any", false, ["shallow_water"]],
+    ["sw.T_abyss", "Deep water temperature (K)", "number", "any", false, ["shallow_water"]],
+    ["sw.min_basin_cells", "Smallest sea that still flows (ocean cells; empty: only the largest sea)", "number", 1, true, ["shallow_water"]],
+    ["sw.H.0", "Top layer, mean thickness (m)", "number", "any", true, ["shallow_water"]],
+    ["sw.H.1", "Lower layer, mean thickness (m)", "number", "any", true, ["shallow_water"]],
+    ["mixed_layer_m", "Mixed (surface) layer (m)", "number", "any", true, ["slab", "two_layer"]],
+    ["deep_layer_m", "Deep layer (m)", "number", "any", true, ["two_layer"]],
+    ["diffusivity", "Horizontal diffusion (m²/s; empty: 25000 × 50 m / total)", "number", "any", true, ["two_layer"]],
+    ["ekman_damping", "Ekman friction ε (1/s)", "number", "any", true, ["two_layer"]],
+    ["liquid", "Liquid", "select", () => [["water", "sea water"]], true],
+  ],
+};
+
+// "1.5 times that of Mars" / "48% of that of Mars" / "1/350 of that of Earth" / "the same as on Mars"
+function cmp(x, name) {
+  return x > 0.9 && x < 1.1 ? `the same as on ${name}` : x >= 1.1 ? `${Number(x.toPrecision(2))} times that of ${name}`
+    : x >= 0.1 ? `${Math.round(100 * x)}% of that of ${name}` : `1/${Number((1 / x).toPrecision(2))} of that of ${name}`;
+}
+function fmtP(p) { return p >= 1e5 ? `${Number((p / 1e5).toPrecision(3))} bar` : p >= 100 ? `${Number((p / 100).toPrecision(3))} mbar` : `${Number(p.toPrecision(3))} Pa`; }
+
+// A quantity that spans orders of magnitude: a number with a unit, a logarithmic slider and marks at
+// familiar values (click a mark to take it). The value itself lives in a hidden input in SI units.
+function buildScale(id, label, o, changed) {
+  const w = document.createElement("div"); w.className = "scale";
+  w.innerHTML = `<div class="lbl">${label}</div>
+    <div class="top"><input type="number" step="any" min="0" class="val"><select class="unit"></select><span class="say"></span></div>
+    <input type="range" min="0" max="1000" step="1"><div class="marks"></div><input type="hidden" id="${id}">`;
+  const val = w.querySelector(".val"), unit = w.querySelector(".unit"), rng = w.querySelector("input[type=range]"),
+        say = w.querySelector(".say"), hid = w.querySelector("input[type=hidden]"), marks = w.querySelector(".marks");
+  const lo = Math.log(o.min), hi = Math.log(o.max), pos = v => (Math.log(Math.min(o.max, Math.max(o.min, v))) - lo) / (hi - lo);
+  for (const [name, f] of o.units) { const op = document.createElement("option"); op.value = f; op.textContent = name; unit.appendChild(op); }
+  const showVal = () => { const v = Number(hid.value); val.value = v > 0 ? Number((v / Number(unit.value)).toPrecision(4)) : ""; };
+  const showRest = () => { const v = Number(hid.value); rng.value = v > 0 ? Math.round(1000 * pos(v)) : 0; say.textContent = v > 0 && o.say ? o.say(v) : ""; };
+  const pickUnit = () => { const v = Number(hid.value); let best = o.units[0];
+    for (const u of o.units) if (u[2] && v >= u[1]) best = u; unit.value = best[1]; };
+  const drawMarks = () => {
+    marks.innerHTML = "";
+    let last = -1, row = 0;                       // marks closer than 7% of the width go on a second row
+    const list = (typeof o.marks === "function" ? o.marks() : o.marks).filter(m => m[0] >= o.min && m[0] <= o.max).sort((x, y) => x[0] - y[0]);
+    for (const [mv, name] of list) {
+      const b = document.createElement("button"); b.type = "button"; b.textContent = name; b.style.left = `${100 * pos(mv)}%`;
+      row = pos(mv) - last < 0.07 ? 1 - row : 0; last = pos(mv);
+      if (row) { b.style.top = "13px"; marks.style.height = "37px"; }
+      b.title = `${name}: ${Number(mv.toPrecision(4))} ${o.units[0][0]}`;
+      b.onclick = () => { b.blur(); hid.value = Number(mv.toPrecision(4)); pickUnit(); showVal(); showRest(); changed(); };
+      marks.appendChild(b);
+    }
+  };
+  drawMarks();
+  val.oninput = () => { const x = Number(val.value); if (x > 0) { hid.value = x * Number(unit.value); showRest(); changed(); } };
+  rng.oninput = () => { hid.value = Number(Math.exp(lo + (hi - lo) * rng.value / 1000).toPrecision(3)); pickUnit(); showVal(); showRest(); changed(); };
+  unit.onchange = showVal;
+  // (not while the user is typing or dragging in this very widget)
+  hid._refresh = () => { if (typeof o.marks === "function") drawMarks(); if (w.contains(document.activeElement)) return;
+    pickUnit(); showVal(); showRest(); };
+  return w;
+}
+
+function getKey(obj, key) { return key.split(".").reduce((o, k) => (o == null ? undefined : o[k]), obj); }
+function setKey(obj, key, v) {
+  const ks = key.split("."); let o = obj;
+  for (const k of ks.slice(0, -1)) { if (o[k] == null) o[k] = {}; o = o[k]; }
+  o[ks[ks.length - 1]] = v;
+}
+function buildForm() {
+  for (const [sec, fields] of Object.entries(SPEC)) {
+    const box = $("f-" + sec); box.innerHTML = "";
+    const oldAdv = $("adv-" + sec); if (oldAdv) oldAdv.remove();
+    let advBox = null;
+    const changed = () => { readForm(); linkOrbit(); oceanRules(); updateSummary(); };
+    for (const [key, label, type, opt, adv, only] of fields) {
+      const id = `in-${sec}-${key}`;
+      if (type === "scale") {
+        const host = $(`scale-${sec}-${key}`) || box;
+        host.innerHTML = ""; host.appendChild(buildScale(id, label, opt, changed));
+        continue;
+      }
+      let el;
+      if (type === "select") {
+        el = document.createElement("select");
+        for (const [v, t] of opt()) { const o = document.createElement("option"); o.value = v; o.textContent = t; el.appendChild(o); }
+      } else {
+        el = document.createElement("input"); el.type = type === "check" ? "checkbox" : type;
+        if (type === "number") el.step = opt;
+      }
+      el.id = id; el.onchange = el.oninput = changed;
+      const lab = document.createElement("label");
+      if (only) lab.dataset.only = only.join(" ");
+      if (type === "check") { lab.className = "check"; lab.append(el, label); }
+      else lab.append(label, el);
+      if (adv && !advBox) {                      // rarely needed fields: folded away below the others
+        const d = document.createElement("details"); d.className = "adv"; d.id = "adv-" + sec;
+        d.innerHTML = "<summary>Advanced</summary>";
+        advBox = document.createElement("div"); advBox.className = "form"; d.appendChild(advBox);
+        box.insertAdjacentElement("afterend", d);
+      }
+      (adv ? advBox : box).appendChild(lab);
+    }
+  }
+}
+
+// ---------------------------------------------------------------- star and orbit
+// Ordinary (main-sequence) stars: class, effective temperature [K], radius and mass [Sun = 1], from
+// E. Mamajek, "A Modern Mean Dwarf Stellar Color and Effective Temperature Sequence", version
+// 2022.04.16; the G2 row holds the Sun's nominal values.
+const DWARFS = [["M8", 2570, 0.114, 0.085], ["M7", 2680, 0.120, 0.090], ["M6", 2810, 0.137, 0.102], ["M5", 3060, 0.196, 0.162],
+  ["M4", 3210, 0.274, 0.23], ["M3", 3430, 0.361, 0.37], ["M2", 3560, 0.446, 0.44], ["M1", 3660, 0.501, 0.50], ["M0", 3850, 0.588, 0.57],
+  ["K7", 4100, 0.630, 0.64], ["K5", 4440, 0.701, 0.70], ["K3", 4830, 0.755, 0.78], ["K2", 5100, 0.783, 0.82], ["K0", 5270, 0.813, 0.88],
+  ["G8", 5480, 0.914, 0.94], ["G5", 5660, 0.977, 0.98], ["G2", 5772, 1.0, 1.0], ["G0", 5930, 1.100, 1.06], ["F8", 6180, 1.221, 1.18],
+  ["F5", 6550, 1.473, 1.33], ["F2", 6820, 1.622, 1.46], ["F0", 7220, 1.728, 1.61]];
+// name, temperature [K], radius, mass (TRAPPIST-1 with the 2600 K of the THAI protocol)
+const STAR_PRESETS = [["Sun", 5772, 1, 1], ["TRAPPIST-1 (red dwarf, M8)", 2600, 0.119, 0.09], ["Orange dwarf, K2", 5100, 0.783, 0.82],
+  ["Orange dwarf, K5", 4440, 0.701, 0.70], ["Red dwarf, M2", 3560, 0.446, 0.44], ["Red dwarf, M5", 3060, 0.196, 0.162],
+  ["Ultracool red dwarf, M8", 2570, 0.114, 0.085], ["Yellow-white star, F5", 6550, 1.473, 1.33]];
+const T_SUN = 5772, S_EARTH = 1361, YEAR_D = 365.25, R_RANGE = [0.08, 2.5], M_RANGE = [0.07, 2.0];
+let STAR = { T: T_SUN, R: 1, M: 1, normal: true }, ORBIT_A = 1;
+function dwarfAt(T) {                             // an ordinary star of this temperature
+  const d = DWARFS; let i = 1;
+  while (i < d.length - 1 && d[i][1] < T) i++;
+  const a = d[i - 1], b = d[i], f = Math.max(0, Math.min(1, (T - a[1]) / (b[1] - a[1])));
+  return { R: a[2] + f * (b[2] - a[2]), M: a[3] + f * (b[3] - a[3]), type: (Math.abs(T - a[1]) < Math.abs(T - b[1]) ? a : b)[0] };
+}
+function starKind(T) { return T < 3900 ? "red dwarf" : T < 5300 ? "orange dwarf" : T < 6000 ? "yellow star like the Sun" : "yellow-white star"; }
+function starColor(T) {                           // colour of a glowing body (T. Helland's fit to the black-body colours)
+  const t = T / 100, c = x => Math.max(0, Math.min(255, Math.round(x)));
+  const r = t <= 66 ? 255 : 329.698727446 * Math.pow(t - 60, -0.1332047592);
+  const g = t <= 66 ? 99.4708025861 * Math.log(t) - 161.1195681661 : 288.1221695283 * Math.pow(t - 60, -0.0755148492);
+  const b = t >= 66 ? 255 : t <= 19 ? 0 : 138.5177312231 * Math.log(t - 10) - 305.0447927307;
+  return `rgb(${c(r)},${c(g)},${c(b)})`;
+}
+function starL() { return STAR.R * STAR.R * Math.pow(STAR.T / T_SUN, 4); }          // light output, Sun = 1
+function keplerYear(a) { return YEAR_D * Math.sqrt(a * a * a / STAR.M); }           // days, a in AU
+function isOrdinary(T, R, M) { const d = dwarfAt(T); return Math.abs(R / d.R - 1) < 0.03 && Math.abs(M / d.M - 1) < 0.04; }
+// The star behind a configuration: its temperature, with radius and mass if they were saved. Without
+// them: a known star of this temperature, else an ordinary star, with the mass that gives the
+// configuration's year at the distance where the planet gets its light.
+function starFromConfig() {
+  const o = CONFIG.orbit, T = o.star_temperature > 0 ? o.star_temperature : T_SUN, d = dwarfAt(T);
+  const known = STAR_PRESETS.find(q => q[1] === T);
+  const R = o.star_radius > 0 ? o.star_radius : known ? known[2] : d.R;
+  let M = o.star_mass > 0 ? o.star_mass : known ? known[3] : null;
+  const a = Math.sqrt(R * R * Math.pow(T / T_SUN, 4) * S_EARTH / o.stellar_flux);
+  if (!M) { const Mk = a * a * a / Math.pow(o.year_days / YEAR_D, 2); M = Mk > 0.03 && Mk < 5 ? Number(Mk.toPrecision(3)) : d.M; }
+  STAR = { T, R, M, normal: isOrdinary(T, R, M) };
+  ORBIT_A = a > 0 && isFinite(a) ? a : 1;
+  o.star_temperature = T; o.star_radius = R; o.star_mass = M;
+}
+const logPos = (v, r) => Math.round(1000 * (Math.log(Math.min(r[1], Math.max(r[0], v))) - Math.log(r[0])) / Math.log(r[1] / r[0]));
+const logVal = (p, r) => Number((r[0] * Math.pow(r[1] / r[0], p / 1000)).toPrecision(3));
+function refreshStar() {
+  const d = dwarfAt(STAR.T), col = starColor(STAR.T), L = starL(), act = document.activeElement;
+  const put = (id, v) => { if (act !== $(id)) $(id).value = v; };
+  put("starT", Math.round(STAR.T)); put("starTr", STAR.T);
+  put("starR", Number(STAR.R.toPrecision(3))); put("starRr", logPos(STAR.R, R_RANGE));
+  put("starM", Number(STAR.M.toPrecision(3))); put("starMr", logPos(STAR.M, M_RANGE));
+  $("starNormal").checked = STAR.normal;
+  for (const id of ["starR", "starRr", "starM", "starMr"]) $(id).disabled = STAR.normal;
+  $("starType").textContent = `${d.type} ${starKind(STAR.T)}`;
+  $("starSay").textContent = L >= 1.5 ? `${Number(L.toPrecision(2))} times the Sun's light output` : `${Number((100 * L).toPrecision(2))}% of the Sun's light output`;
+  const hit = STAR_PRESETS.findIndex(q => q[1] === STAR.T && Math.abs(q[2] / STAR.R - 1) < 0.005 && Math.abs(q[3] / STAR.M - 1) < 0.005);
+  $("starSel").value = hit < 0 ? "" : String(hit);
+  const sun = 56, dia = Math.max(6, Math.min(146, sun * STAR.R));
+  $("starPic").innerHTML = `<div style="width:${dia}px;height:${dia}px;background:${col};box-shadow:0 0 ${Math.round(8 + dia / 3)}px ${col}"></div>
+    <div class="sun" style="width:${sun}px;height:${sun}px${STAR.R > 1 ? ";border-color:rgba(0,0,0,.6)" : ""}" title="the Sun, for scale"></div>
+    <div class="cap">dashed ring: the Sun</div>`;
+}
+// The star was changed: the planet stays where it is, so its light changes, and with Kepler its year.
+function applyStar() {
+  const o = CONFIG.orbit;
+  o.star_temperature = STAR.T; o.star_radius = Number(STAR.R.toPrecision(4)); o.star_mass = Number(STAR.M.toPrecision(4));
+  o.stellar_flux = Number((S_EARTH * starL() / (ORBIT_A * ORBIT_A)).toPrecision(4));
+  const hid = $("in-orbit-stellar_flux"); hid.value = o.stellar_flux; hid._refresh();
+  if ($("orbitLink").checked) { o.year_days = Number(keplerYear(ORBIT_A).toPrecision(5)); $("in-orbit-year_days").value = o.year_days; }
+  ORBIT_REF = { S: o.stellar_flux, P: o.year_days };
+  lockRotation(); refreshStar(); updateSummary();
+}
+function buildStar() {
+  $("starSel").innerHTML = `<option value="">— your own star —</option>` + STAR_PRESETS.map((q, i) => `<option value="${i}">${q[0]}</option>`).join("");
+  $("starTrack").style.background = `linear-gradient(90deg, ${[2500, 3300, 4100, 4900, 5700, 6500, 7300].map(starColor).join(", ")})`;
+  $("starSel").onchange = () => { const q = STAR_PRESETS[$("starSel").value]; if (!q) return;
+    STAR = { T: q[1], R: q[2], M: q[3], normal: isOrdinary(q[1], q[2], q[3]) }; applyStar(); };
+  const setT = v => { if (!(v >= 2000 && v <= 12000)) return; STAR.T = v;
+    if (STAR.normal) { const d = dwarfAt(v); STAR.R = d.R; STAR.M = d.M; } applyStar(); };
+  $("starT").oninput = () => setT(Number($("starT").value));
+  $("starTr").oninput = () => setT(Number($("starTr").value));
+  $("starNormal").onchange = () => { STAR.normal = $("starNormal").checked;
+    if (STAR.normal) { const d = dwarfAt(STAR.T); STAR.R = d.R; STAR.M = d.M; } applyStar(); };
+  const free = (k, v) => { if (v > 0) { STAR[k] = v; applyStar(); } };
+  $("starR").oninput = () => free("R", Number($("starR").value));
+  $("starRr").oninput = () => free("R", logVal(Number($("starRr").value), R_RANGE));
+  $("starM").oninput = () => free("M", Number($("starM").value));
+  $("starMr").oninput = () => free("M", logVal(Number($("starMr").value), M_RANGE));
+  // the distance: the same thing as the light, seen as a place
+  const host = $("scale-orbit-distance"); host.innerHTML = "";
+  host.appendChild(buildScale("orbit-distance", "Distance from the star (marks: where the light is as strong as at Venus, Earth, Mars)", {
+    min: 0.005, max: 30, units: [["AU", 1, true]],
+    marks: () => { const L = starL(); return [[Math.sqrt(L * S_EARTH / 2601), "Venus"], [Math.sqrt(L), "Earth"], [Math.sqrt(L * S_EARTH / 586), "Mars"]]; },
+    say: () => "1 AU is the Earth's distance from the Sun" }, () => {
+    const a = Number($("orbit-distance").value); if (!(a > 0)) return;
+    const hid = $("in-orbit-stellar_flux"); hid.value = Number((S_EARTH * starL() / (a * a)).toPrecision(4)); hid._refresh();
+    readForm(); linkOrbit(); ORBIT_A = a; updateSummary();
+  }));
+}
+
+// Around a given star the distance sets both the light (S ~ a^-2) and, by Kepler's third law, the
+// year (P^2 ~ a^3 / M). While the Kepler box is ticked, changing one moves the other. A tidally
+// locked planet turns once per orbit, so its rotation period follows the year.
+let ORBIT_REF = null, WAS_LOCKED = false, ROT_FREE = null;
+function lockRotation() {
+  const o = CONFIG.orbit, p = CONFIG.planet, rot = $("in-planet-rotation_period_hours"), locked = !!o.tidally_locked;
+  if (locked && !WAS_LOCKED) ROT_FREE = p.rotation_period_hours;
+  if (!locked && WAS_LOCKED && ROT_FREE) { p.rotation_period_hours = ROT_FREE; rot.value = ROT_FREE; }
+  if (locked && o.year_days > 0) { p.rotation_period_hours = Number((24 * o.year_days).toPrecision(6)); rot.value = p.rotation_period_hours; }
+  rot.disabled = locked; rot.title = locked ? "Tidally locked: one turn per orbit, so this follows the year" : "";
+  WAS_LOCKED = locked;
+}
+function linkOrbit() {
+  const o = CONFIG.orbit, ok = x => typeof x === "number" && x > 0, linked = $("orbitLink").checked;
+  if (ORBIT_REF && ok(o.stellar_flux) && ok(o.year_days)) {
+    if (o.stellar_flux !== ORBIT_REF.S) {                        // the light was changed: another distance
+      ORBIT_A = Math.sqrt(starL() * S_EARTH / o.stellar_flux);
+      if (linked && o.year_days === ORBIT_REF.P) { o.year_days = Number(keplerYear(ORBIT_A).toPrecision(5)); $("in-orbit-year_days").value = o.year_days; }
+    } else if (o.year_days !== ORBIT_REF.P && linked) {          // the year was changed: the distance with this year
+      ORBIT_A = Math.cbrt(STAR.M * Math.pow(o.year_days / YEAR_D, 2));
+      o.stellar_flux = Number((S_EARTH * starL() / (ORBIT_A * ORBIT_A)).toPrecision(4));
+      const hid = $("in-orbit-stellar_flux"); hid.value = o.stellar_flux; hid._refresh();
+    }
+  }
+  if (ok(o.stellar_flux) && ok(o.year_days)) ORBIT_REF = { S: o.stellar_flux, P: o.year_days };
+  lockRotation();
+}
+
+// ---------------------------------------------------------------- ocean
+const OCEAN_NOTES = {
+  slab: "Still water: it stores heat and nothing moves. The quickest to run.",
+  two_layer: "Two layers (Codron 2012): the wind pushes the mixed layer sideways (Ekman transport), the deep layer flows back, up- and downwelling connect them; the ocean carries heat from the tropics towards the poles and under the sea ice. The Flow view shows the drift of the top layer.",
+  shallow_water: "Flowing ocean: two layers of water on their own grid between 78° S and 78° N, driven by the wind and by warm and cold water, with gyres and boundary currents you can watch in the Flow view. Every separate sea flows by itself; lakes of a few ocean cells stay still (Advanced). It needs sea ice, and under thick ice the wind no longer reaches the water.",
+};
+let OCEAN_MODEL = null;
+function setField(sec, key, v) { setKey(CONFIG[sec], key, v); $(`in-${sec}-${key}`).value = v; }
+function airlessT() {
+  const s = CONFIG.surface, A = s.map && s.map.land_albedo != null ? s.map.land_albedo : s.albedo;
+  return CONFIG.orbit.stellar_flux > 0 ? Math.pow(CONFIG.orbit.stellar_flux * (1 - A) / (4 * 5.670374e-8), 0.25) : null;
+}
+function oceanRules() {
+  const oc = CONFIG.ocean, s = CONFIG.surface, a = CONFIG.atmosphere;
+  if (oc.model === "shallow_water") {
+    if (OCEAN_MODEL !== null && OCEAN_MODEL !== "shallow_water") {   // just chosen: settings that suit this planet
+      setField("ocean", "sw.res_deg", 2);
+      const Tw = EST.lastT > 0 ? EST.lastT : airlessT();
+      setField("ocean", "sw.T_abyss", Tw !== null && Tw < 255 ? 269.25 : 275);
+    }
+    if (!(s.sea_ice == null ? !!a.water : !!s.sea_ice)) { s.sea_ice = true; $("in-surface-sea_ice").value = "true"; }
+  }
+  OCEAN_MODEL = oc.model;
+  document.querySelectorAll("label[data-only]").forEach(l => { l.style.display = l.dataset.only.split(" ").includes(oc.model) ? "" : "none"; });
+  $("oceanNote").textContent = OCEAN_NOTES[oc.model] || "";
+}
+
+// Water in any form brings the rest with it. Switching on the water cycle, adding H2O to the
+// gases or raising a sea on the map all end in the same working water world: the water cycle
+// on, a sea that evaporates, sea ice, clouds and moist convection, soil that holds water.
+// Each of these can be changed afterwards (the outlook then says what that means).
+let WATER_WAS = null, WATER_NOTE = [];
+function waterRules() {
+  const s = CONFIG.surface, a = CONFIG.atmosphere, m = s.map, comp = a.composition || {};
+  const sea = seaNow(), gas = comp.H2O !== undefined, did = [];
+  const was = WATER_WAS || { cycle: !!a.water, sea, gas };
+  const seaNew = sea === true && was.sea === false, gasNew = gas && !was.gas;
+  if (!a.water && (seaNew || gasNew)) {
+    a.water = true; $("in-atmosphere-water").checked = true;
+    did.push(seaNew ? "the water cycle (the map has a sea now)" : "the water cycle (in place of H2O as a gas)");
+  }
+  if (a.water && gas) {
+    // with the water cycle the vapour comes from evaporation and follows the temperature: a
+    // fixed share among the gases would only be ignored by the radiation
+    GAS_HOLD.H2O = false;
+    const others = Object.keys(comp).filter(g => g !== "H2O");
+    if (others.length) {
+      if (!others.some(g => !GAS_HOLD[g])) others.forEach(g => GAS_HOLD[g] = false);
+      setGas("H2O", 0); delete comp.H2O; delete GAS_HOLD.H2O;
+      renderComposition();
+      did.push("H2O taken out of the fixed gases (the air's vapour now comes from evaporation and changes with the temperature)");
+    }
+  }
+  if (a.water && (!was.cycle || !WATER_WAS)) {
+    // just switched on, or a configuration just loaded with it on
+    const fresh = !was.cycle;
+    if (fresh && s.sea_ice === false) { s.sea_ice = null; $("in-surface-sea_ice").value = ""; did.push("sea ice"); }
+    if (fresh) for (const [k, name] of [["moist_convection", "moist convection"], ["cloud_radiation", "clouds in the radiation"]])
+      if (a[k] === false) { a[k] = true; const el = $(`in-atmosphere-${k}`); if (el) el.checked = true; did.push(name); }
+    if (m && (m.land_model ?? "soil") === "soil" && !(m.plasim_fields !== false && String(m.source).startsWith("plasim:"))) {
+      if (m.field_capacity_mm === 0) {
+        m.field_capacity_mm = MAP_DEFAULT.field_capacity_mm; $("mapFieldCap").value = m.field_capacity_mm;
+        did.push(`soil that holds water (${m.field_capacity_mm} mm; it held none, so every rain ran off and the land could not evaporate)`);
+      }
+      if (m.soil_conductivity != null && m.soil_conductivity < 0.3) {
+        for (const k of ["soil_capacity", "soil_conductivity", "soil_top_m", "soil_layers_m"]) delete m[k];
+        did.push("soil that stores heat like damp ground (it was dry dust in thin air)");
+      }
+    }
+  }
+  if (a.water && sea === true && !(s.wetness > 0)) {
+    // a sea is water: it must not inherit the dryness of a ground without water
+    setField("surface", "wetness", 1); did.push("evaporation from the sea (it was 0, the value of a dry planet)");
+  }
+  WATER_WAS = { cycle: !!a.water, sea: sea === null ? was.sea : sea, gas: CONFIG.atmosphere.composition.H2O !== undefined };
+  for (const d of did) if (!WATER_NOTE.includes(d)) WATER_NOTE.push(d);
+  return did.length > 0;
+}
+
+function fillForm(cfg) {
+  CONFIG = JSON.parse(JSON.stringify(cfg));
+  CONFIG.ocean.sw = { ...JSON.parse(JSON.stringify(META.default.ocean.sw || {})), ...(CONFIG.ocean.sw || {}) };
+  if (CONFIG.ocean.sw.min_basin_cells === undefined) CONFIG.ocean.sw.min_basin_cells = 20;   // a server from before this setting
+  for (const [sec, fields] of Object.entries(SPEC)) for (const [key, , type] of fields) {
+    const el = $(`in-${sec}-${key}`); const v = getKey(CONFIG[sec], key);
+    if (type === "check") el.checked = !!v; else el.value = v === null || v === undefined ? "" : v;
+    if (el._refresh) el._refresh();
+  }
+  GAS_HOLD = {};
+  ORBIT_REF = { S: CONFIG.orbit.stellar_flux, P: CONFIG.orbit.year_days };
+  WAS_LOCKED = !!CONFIG.orbit.tidally_locked; ROT_FREE = null;
+  $("in-planet-rotation_period_hours").disabled = WAS_LOCKED;
+  START = { profile: CONFIG.surface.initial_profile ? { ...CONFIG.surface.initial_profile } : null,
+            auto: !CONFIG.surface.initial_profile && CONFIG.atmosphere.physics !== "held_suarez" && !EST.off };
+  EST.last = null; EST.lastT = null; applyStart();
+  starFromConfig(); refreshStar();
+  // a configuration whose year is not the Kepler year of its star and distance (a test world) keeps its numbers
+  $("orbitLink").checked = Math.abs(keplerYear(ORBIT_A) / CONFIG.orbit.year_days - 1) < 0.02;
+  OCEAN_MODEL = CONFIG.ocean.model; oceanRules();
+  WATER_WAS = null; WATER_NOTE = [];
+  renderComposition();
+  fillMapUI();
+  updateSummary();
+}
+
+// ---------------------------------------------------------------- surface map
+let MAPS = [], MAP_PREVIEW = null, MAP_PREVIEW_KEY = "", mapTimer = null, mapKey = "";
+const MAP_DEFAULT = { sea_level_m: 0.0, ocean_fraction: null, water_layer_m: null, orography_filter: 0.1,
+                      land_albedo: 0.2, land_heat_capacity: 2.0e6, land_wetness: 0.2,
+                      land_model: "soil", field_capacity_mm: 500.0, glacier_above_m: null, plasim_fields: true,
+                      land_roughness_m: 2.0 };
+async function loadMaps(select) {
+  try { MAPS = await api("/api/maps"); } catch (e) { MAPS = []; }
+  const cur = select || (CONFIG && CONFIG.surface.map ? CONFIG.surface.map.source : "");
+  $("mapSel").innerHTML = `<option value="">none (uniform surface)</option>` +
+    MAPS.filter(m => m.kind !== "broken").map(m => `<option value="${m.source}">${m.name}${m.kind === "plasim" ? "" : ` (${m.shape[1]}×${m.shape[0]})`}</option>`).join("");
+  if (cur && !MAPS.some(m => m.source === cur)) $("mapSel").insertAdjacentHTML("beforeend", `<option value="${cur}">${cur} (not found)</option>`);
+  $("mapSel").value = cur || "";
+}
+function mapInfoOf(source) { return MAPS.find(m => m.source === source); }
+function seaModeOf(m) { return m.ocean_fraction != null ? "ocean_fraction" : m.water_layer_m != null ? "water_layer_m" : "sea_level_m"; }
+function seaRange(mode, info) {
+  if (mode === "ocean_fraction") return [0, 1];
+  if (!info || info.kind !== "elevation") return [0, 1];
+  if (mode === "water_layer_m") return [0, Math.max(1, info.max_m - info.min_m)];
+  return [info.min_m, info.max_m];
+}
+// the water amount spans orders of magnitude: a square-root slider (finer for little water)
+function sliderOf(mode, t) { return mode === "water_layer_m" ? Math.sqrt(t) : t; }
+function sliderTo(mode, s) { return mode === "water_layer_m" ? s * s : s; }
+function fillMapUI() {
+  if (!CONFIG) return;
+  const m = CONFIG.surface.map;
+  if ($("mapSel").options.length && m && ![...$("mapSel").options].some(o => o.value === m.source))
+    $("mapSel").insertAdjacentHTML("beforeend", `<option value="${m.source}">${m.source} (not found)</option>`);
+  $("mapSel").value = m ? m.source : "";
+  const mm = { ...MAP_DEFAULT, ...(m || {}) };
+  const mode = seaModeOf(mm);
+  $("seaMode").value = mode; $("seaVal").value = mm[mode] ?? "";
+  $("mapLandAlbedo").value = mm.land_albedo; $("mapLandHeat").value = mm.land_heat_capacity;
+  $("mapLandWet").value = mm.land_wetness; $("mapFilter").value = mm.orography_filter ?? "";
+  $("mapLandModel").value = mm.land_model; $("mapFieldCap").value = mm.field_capacity_mm ?? "";
+  $("mapGlacier").value = mm.glacier_above_m ?? ""; $("mapPlasim").checked = !!mm.plasim_fields;
+  $("mapRough").value = mm.land_roughness_m ?? "";
+  syncSlider(); scheduleMapPreview();
+}
+function syncSlider() {
+  const m = CONFIG.surface.map, info = m ? mapInfoOf(m.source) : null;
+  const fixed = !m || (info && info.kind === "plasim") || String(m.source).startsWith("plasim:");
+  ["seaMode", "seaVal", "seaSlider"].forEach(id => $(id).disabled = fixed);
+  const plasim = !!m && String(m.source).startsWith("plasim:"), soil = !!m && $("mapLandModel").value === "soil";
+  const fromMap = plasim && $("mapPlasim").checked;   // PlaSim's own land albedo and capacity
+  ["mapFilter", "mapLandModel"].forEach(id => $(id).disabled = !m);
+  $("mapLandAlbedo").disabled = !m || fromMap;
+  $("mapFieldCap").disabled = !soil || fromMap;
+  $("mapGlacier").disabled = !soil;
+  $("mapRough").disabled = !m || fromMap;
+  ["mapLandHeat", "mapLandWet"].forEach(id => $(id).disabled = !m || soil);
+  $("mapPlasim").disabled = !plasim;
+  $("mapBox").style.display = m ? "" : "none";
+  if (!m) return;
+  const mode = $("seaMode").value, [lo, hi] = seaRange(mode, info), v = Number($("seaVal").value);
+  $("seaSlider").value = Math.round(1000 * sliderOf(mode, (Math.min(hi, Math.max(lo, v)) - lo) / (hi - lo || 1)));
+  const f = (x) => mode === "ocean_fraction" ? (100 * x).toFixed(0) + "%" : Math.round(x) + " m";
+  $("seaRange").innerHTML = fixed ? `<span>fixed land-sea mask (PlaSim file)</span>` : `<span>${f(lo)}</span><span>${f(hi)}</span>`;
+}
+function readMapUI() {
+  const src = $("mapSel").value;
+  if (!src) { CONFIG.surface.map = null; return; }
+  const num = (id) => $(id).value === "" ? null : Number($(id).value);
+  const mode = $("seaMode").value;
+  // what the form has no field for (the soil's heat capacity, conductivity, layers) stays as it was
+  const m = { ...(CONFIG.surface.map || {}), source: src, sea_level_m: null, ocean_fraction: null, water_layer_m: null,
+              orography_filter: num("mapFilter"), land_albedo: num("mapLandAlbedo"),
+              land_heat_capacity: num("mapLandHeat"), land_wetness: num("mapLandWet"),
+              land_model: $("mapLandModel").value, field_capacity_mm: num("mapFieldCap") ?? 500.0,
+              glacier_above_m: num("mapGlacier"), plasim_fields: $("mapPlasim").checked,
+              land_roughness_m: num("mapRough") ?? 2.0 };
+  m[mode] = num("seaVal") ?? (mode === "sea_level_m" ? 0 : null);
+  if (mode !== "sea_level_m" && m[mode] === null) m.sea_level_m = 0;
+  CONFIG.surface.map = m;
+}
+function onMapChange() { readMapUI(); syncSlider(); updateSummary(); }
+$("mapSel").onchange = () => { readMapUI(); fillMapUI(); updateSummary(); };
+$("seaMode").onchange = () => {
+  const p = MAP_PREVIEW, mode = $("seaMode").value;
+  if (p && p[mode] !== undefined) $("seaVal").value = mode === "sea_level_m" ? Math.round(p.sea_level_m) : mode === "ocean_fraction" ? p.ocean_fraction.toFixed(3) : Math.round(p.water_layer_m);
+  else $("seaVal").value = mode === "ocean_fraction" ? 0.7 : 0;
+  onMapChange();
+};
+["seaVal", "mapLandAlbedo", "mapLandHeat", "mapLandWet", "mapFilter", "mapFieldCap", "mapGlacier", "mapRough"].forEach(id => $(id).oninput = onMapChange);
+["mapLandModel", "mapPlasim"].forEach(id => $(id).onchange = onMapChange);
+$("seaSlider").oninput = () => {
+  const m = CONFIG.surface.map; if (!m) return;
+  const mode = $("seaMode").value, [lo, hi] = seaRange(mode, mapInfoOf(m.source));
+  const v = lo + (hi - lo) * sliderTo(mode, Number($("seaSlider").value) / 1000);
+  $("seaVal").value = mode === "ocean_fraction" ? v.toFixed(3) : Math.round(v);
+  readMapUI(); updateSummary();
+};
+function mapKeyNow() { return JSON.stringify([CONFIG.surface.map, CONFIG.run.truncation]); }
+// Is there a sea? On a map: the cells below sea level (null while the map is being computed).
+function seaNow() {
+  const m = CONFIG.surface.map;
+  if (!m) return false;
+  return MAP_PREVIEW && MAP_PREVIEW_KEY === mapKeyNow() ? MAP_PREVIEW.land_fraction < 0.999 : null;
+}
+function scheduleMapPreview() {
+  clearTimeout(mapTimer);
+  const m = CONFIG && CONFIG.surface.map;
+  if (!m) { MAP_PREVIEW = null; MAP_PREVIEW_KEY = mapKey = ""; return; }
+  const key = mapKeyNow();
+  if (key === mapKey) return;
+  mapTimer = setTimeout(async () => {
+    mapKey = key;
+    $("mapInfo").textContent = "computing the map on the model grid…";
+    try {
+      MAP_PREVIEW = await api("/api/maps/preview", { method: "POST", body: JSON.stringify({ config: CONFIG }) });
+      MAP_PREVIEW_KEY = key;
+      drawMapPreview($("mapPrev"), MAP_PREVIEW);
+      if (key === mapKeyNow() && waterRules()) updateSummary(); else renderOutlook();   // a sea has just appeared
+      const p = MAP_PREVIEW;
+      $("mapInfo").innerHTML = `T${p.truncation}: land ${(100 * p.land_fraction).toFixed(1)}% of the cells, highest ${Math.round(p.max_height_m)} m` +
+        (p.ocean_fraction !== undefined ? ` · sea level ${Math.round(p.sea_level_m)} m, ocean ${(100 * p.ocean_fraction).toFixed(1)}% of the map, water ${Math.round(p.water_layer_m)} m as a global layer` : "");
+    } catch (e) { MAP_PREVIEW = null; $("mapInfo").textContent = e.message; drawMapPreview($("mapPrev"), null); }
+  }, 300);
+}
+function drawMapPreview(canvas, p) {
+  const ctx = canvas.getContext("2d"), W = canvas.width, H = canvas.height, L = 40, R = 10, T = 8, B = 26;
+  ctx.fillStyle = "#171e26"; ctx.fillRect(0, 0, W, H);
+  if (!p) return;
+  const ny = p.land.length, nx = p.land[0].length, pw = W - L - R, ph = H - T - B;
+  const hmax = Math.max(500, p.max_height_m), dmax = Math.max(1, ...p.ocean_depth.flat());
+  const land = [[0, [70, 120, 60]], [.35, [150, 150, 80]], [.7, [140, 100, 70]], [1, [245, 245, 245]]];
+  const sea = [[0, [120, 190, 220]], [1, [15, 40, 90]]];
+  const ramp = (s, t) => { t = Math.max(0, Math.min(1, t)); for (let i = 1; i < s.length; i++) if (t <= s[i][0]) {
+    const f = (t - s[i - 1][0]) / (s[i][0] - s[i - 1][0]); return s[i - 1][1].map((c, k) => Math.round(c + f * (s[i][1][k] - c))); } return s[s.length - 1][1]; };
+  const cw = pw / nx, chh = ph / ny;
+  for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) {
+    // model longitudes start at 0 deg: draw from -180 to 180 like the imported map
+    const ii = (i + nx / 2) % nx;
+    const c = p.land[j][ii] ? ramp(land, p.orography[j][ii] / hmax) : ramp(sea, p.ocean_depth[j][ii] / dmax);
+    ctx.fillStyle = `rgb(${c})`; ctx.fillRect(L + i * cw, T + j * chh, cw + 0.6, chh + 0.6);
+  }
+  ctx.strokeStyle = "#2a3540"; ctx.strokeRect(L, T, pw, ph);
+  ctx.fillStyle = "#8b98a6"; ctx.font = "11px system-ui";
+  for (const lon of [-180, -90, 0, 90, 180]) ctx.fillText(`${lon}°`, L + pw * (lon + 180) / 360 - 10, H - B + 16);
+  for (const lat of [60, 30, 0, -30, -60]) ctx.fillText(`${lat}°`, 6, T + ph * (90 - lat) / 180 + 4);
+}
+$("upBtn").onclick = async () => {
+  const f = $("upFile").files[0], name = $("upName").value.trim();
+  if (!f) { $("upMsg").textContent = "choose a file"; return; }
+  const q = new URLSearchParams({ name, filename: f.name });
+  if ($("upMin").value !== "") q.set("min_m", $("upMin").value);
+  if ($("upMax").value !== "") q.set("max_m", $("upMax").value);
+  $("upBtn").disabled = true; $("upMsg").textContent = `uploading ${(f.size / 1e6).toFixed(1)} MB…`;
+  try {
+    const r = await api("/api/maps?" + q.toString(), { method: "POST", body: f });
+    $("upMsg").textContent = `imported: ${r.shape[1]}×${r.shape[0]}, ${Math.round(r.min_m)} … ${Math.round(r.max_m)} m`;
+    await loadMaps(r.source); readMapUI(); fillMapUI(); updateSummary();
+  } catch (e) { $("upMsg").textContent = e.message; }
+  $("upBtn").disabled = false;
+};
+
+function readForm() {
+  for (const [sec, fields] of Object.entries(SPEC)) for (const [key, , type] of fields) {
+    const el = $(`in-${sec}-${key}`);
+    let v = type === "check" ? el.checked : el.value;
+    if (type === "number" || type === "scale") v = v === "" ? null : Number(v);
+    if (type === "select" && ["truncation", "precision"].includes(key)) v = Number(v);
+    if (key === "condensable" && v === "") v = null;
+    if (key === "sea_ice") v = v === "" ? null : v === "true";
+    if (key === "restart_from" && v === "") v = null;
+    setKey(CONFIG[sec], key, v);
+  }
+}
+
+// ---------------------------------------------------------------- gases
+// Mole fractions that always add up to one: moving a gas rescales the others that are not held.
+const GAS_COLORS = { N2: "#6fa8dc", O2: "#7fd1ae", CO2: "#e0a050", H2O: "#4fb3c8", CH4: "#c58af9", Ar: "#9aa5b1",
+                     H2: "#f28b82", He: "#f6d776", NH3: "#8bd17c", CO: "#d9a38f" };
+let GAS_HOLD = {};
+function setGas(gas, x) {
+  const comp = CONFIG.atmosphere.composition, names = Object.keys(comp);
+  const others = names.filter(g => g !== gas), free = others.filter(g => !GAS_HOLD[g]);
+  const held = others.filter(g => GAS_HOLD[g]).reduce((a, g) => a + comp[g], 0);
+  if (!free.length) x = 1 - held;                               // nothing can give way
+  x = Math.max(0, Math.min(1 - held, x));
+  const rest = 1 - held - x, old = free.reduce((a, g) => a + comp[g], 0);
+  for (const g of free) comp[g] = old > 0 ? comp[g] * rest / old : rest / free.length;
+  comp[gas] = x;
+  for (const g of names) comp[g] = Number(comp[g].toFixed(7));
+  // the rounding goes to the largest gas that may move
+  const movable = names.filter(g => !GAS_HOLD[g] || g === gas);
+  const big = movable.reduce((a, g) => comp[g] > comp[a] ? g : a, movable[0]);
+  comp[big] = Number((comp[big] + 1 - names.reduce((a, g) => a + comp[g], 0)).toFixed(7));
+}
+function normalizeGases() {
+  const comp = CONFIG.atmosphere.composition, names = Object.keys(comp);
+  const sum = names.reduce((a, g) => a + (comp[g] > 0 ? comp[g] : 0), 0);
+  if (!names.length || !(sum > 0)) { CONFIG.atmosphere.composition = { N2: 1 }; return; }
+  if (Math.abs(sum - 1) > 1e-9) for (const g of names) comp[g] = Math.max(0, comp[g]) / sum;
+}
+function refreshGases() {
+  const comp = CONFIG.atmosphere.composition, names = Object.keys(comp), ps = CONFIG.atmosphere.surface_pressure || 0;
+  document.querySelectorAll("#compRows .gas").forEach(row => {
+    const g = row.dataset.gas, x = comp[g] || 0;
+    const [rng, num] = row.querySelectorAll("input[type=range], input[type=number]");
+    if (document.activeElement !== rng) rng.value = 100 * x;
+    if (document.activeElement !== num) num.value = Number((100 * x).toFixed(5));
+    row.querySelector(".pp").textContent = ps > 0 ? fmtP(x * ps) : "";
+    const canMove = names.some(o => o !== g && !GAS_HOLD[o]);
+    row.classList.toggle("fixed", !canMove); rng.disabled = num.disabled = !canMove;
+    row.querySelector("button").disabled = names.length < 2;
+  });
+  $("compMix").innerHTML = names.map(g => `<div title="${g} ${Number((100 * comp[g]).toFixed(3))}%" style="width:${100 * comp[g]}%;background:${GAS_COLORS[g] || "#888"}"></div>`).join("");
+  // (with the water cycle on, the air's water is the cycle's: H2O is not a gas to add)
+  const free = META.species.filter(sp => !names.includes(sp.name) && !(sp.name === "H2O" && CONFIG.atmosphere.water));
+  $("addGasSel").innerHTML = free.map(sp => `<option>${sp.name}</option>`).join("");
+  $("addGas").disabled = $("addGasSel").disabled = !free.length;
+  $("compSum").textContent = `${names.length} gas${names.length > 1 ? "es" : ""}, together 100%`;
+}
+function renderComposition() {
+  normalizeGases();
+  const comp = CONFIG.atmosphere.composition, box = $("compRows"); box.innerHTML = "";
+  for (const gas of Object.keys(comp)) {
+    const row = document.createElement("div"); row.className = "gas"; row.dataset.gas = gas;
+    row.innerHTML = `<span class="name"><i class="dot" style="background:${GAS_COLORS[gas] || "#888"}"></i>${gas}</span>
+      <input type="range" min="0" max="100" step="0.1" aria-label="${gas} share">
+      <span class="pct"><input type="number" min="0" max="100" step="any" aria-label="${gas} percent">%</span>
+      <span class="pp small muted" title="partial pressure at the surface"></span>
+      <label class="check" title="Keep this gas where it is while the others change"><input type="checkbox">hold</label>
+      <button class="btn secondary" type="button">Remove</button>`;
+    const [rng, num] = row.querySelectorAll("input[type=range], input[type=number]"), hold = row.querySelector("input[type=checkbox]");
+    hold.checked = !!GAS_HOLD[gas];
+    rng.oninput = () => { setGas(gas, Number(rng.value) / 100); updateSummary(); };
+    num.onchange = () => { setGas(gas, Number(num.value || 0) / 100); num.blur(); updateSummary(); };
+    hold.onchange = () => { GAS_HOLD[gas] = hold.checked; refreshGases(); };
+    row.querySelector("button").onclick = () => {
+      GAS_HOLD[gas] = false;
+      const others = Object.keys(comp).filter(g => g !== gas);
+      if (!others.some(g => !GAS_HOLD[g])) others.forEach(g => GAS_HOLD[g] = false);   // someone must take its share
+      setGas(gas, 0); delete comp[gas]; delete GAS_HOLD[gas];
+      if (CONFIG.atmosphere.condensable === gas) { CONFIG.atmosphere.condensable = null; $("in-atmosphere-condensable").value = ""; }
+      renderComposition(); updateSummary();
+    };
+    box.appendChild(row);
+  }
+  refreshGases();
+}
+$("addGas").onclick = () => {
+  const name = $("addGasSel").value;
+  if (name && !(name in CONFIG.atmosphere.composition)) { CONFIG.atmosphere.composition[name] = 0; renderComposition(); updateSummary(); }
+};
+
+// ---------------------------------------------------------------- what to expect
+// Plain arithmetic on the settings, shown before a run: what the star gives, what the air can do,
+// what freezes. Not a forecast, only what follows from the numbers.
+const SIGMA_SB = 5.670374e-8;
+// saturation curves in case the server does not send them (the numbers of exogcm/species.py):
+// triple point [K, Pa], heat of sublimation and of vaporisation [J/kg], molar mass [g/mol]
+const GAS_CURVES = { CO2: [216.58, 5.185e5, 5.9e5, 3.47e5, 44.010], N2: [63.15, 1.252e4, 2.5e5, 1.99e5, 28.013],
+                     CH4: [90.69, 1.17e4, 5.86e5, 5.1e5, 16.043], NH3: [195.40, 6.06e3, 1.66e6, 1.37e6, 17.031] };
+function frostPoint(gas, p) {                   // [K] at the partial pressure p [Pa]; null if unknown
+  const sp = META.species.find(x => x.name === gas) || {};
+  const c = sp.t_triple && sp.l_sublimation ? [sp.t_triple, sp.p_triple, sp.l_sublimation, sp.l_vaporisation || sp.l_sublimation, sp.molar_mass_g] : GAS_CURVES[gas];
+  if (!c || !(p > 0)) return null;
+  const L = p < c[1] ? c[2] : c[3], rv = 8.314462618 / (c[4] / 1000);
+  return 1 / (1 / c[0] - rv / L * Math.log(p / c[1]));
+}
+function tKC(T) { return `${Math.round(T)} K (${Math.round(T - 273.15)} °C)`; }
+
+// The estimate with the air: the server brings one column of air to equilibrium under the mean
+// light with the model's own radiation (exogcm.estimate). It takes a second, or up to a
+// minute the first time for a gas mixture, so it follows the settings with a delay.
+let EST = { timer: null, seq: 0, cache: {}, off: false, last: null };
+function estimateKey() {
+  const c = CONFIG, s = c.surface;
+  return JSON.stringify([c.run.levels, c.planet.gravity, c.orbit.stellar_flux, c.orbit.star_temperature, c.atmosphere.radiation,
+    c.atmosphere.surface_pressure, c.atmosphere.composition, c.atmosphere.condensable, c.atmosphere.water,
+    c.atmosphere.lw_optical_depth, c.atmosphere.optical_depth_ps_exponent, c.atmosphere.lw_vapour_absorption,
+    s.albedo, s.map ? s.map.land_albedo : null]);
+}
+// The start of a run: the air is isothermal at atmosphere.initial_temperature (also the reference
+// temperature of the time stepping), the ground starts at surface.initial_profile if there is
+// one. With "Start from the estimate" both come from the estimate: the air at the mass-weighted
+// mean of the column, the ground at the estimated surface temperature (the same everywhere).
+let START = { auto: false, profile: null };
+function meanAir(e) {
+  let h = 0, sum = 0;
+  for (let k = 0; k < e.sigma.length; k++) { const top = h; h = 2 * e.sigma[k] - h; sum += (h - top) * e.temperature[k]; }
+  return sum / h;
+}
+function applyStart() {
+  const e = EST.last, a = CONFIG.atmosphere, inp = $("in-atmosphere-initial_temperature");
+  const model = a.physics !== "held_suarez";
+  $("startAuto").disabled = !model || EST.off;
+  if (!model || EST.off) START.auto = false;
+  $("startAuto").checked = START.auto;
+  if (START.auto && e) {
+    const ground = Math.round(e.surface_temperature);
+    a.initial_temperature = Math.round(meanAir(e)); inp.value = a.initial_temperature;
+    CONFIG.surface.initial_profile = { equator: ground, pole: ground };
+  }
+  inp.disabled = START.auto;
+  const p = CONFIG.surface.initial_profile, T0 = a.initial_temperature;
+  const ground = !p ? `the ground at the same temperature` : p.equator === p.pole ? `the ground at ${tKC(p.equator)}`
+    : `the ground from ${tKC(p.equator)} (${CONFIG.orbit.tidally_locked ? "under the star" : "equator"}) to ${tKC(p.pole)} (${CONFIG.orbit.tidally_locked ? "night side" : "poles"})`;
+  $("startSay").textContent = (START.auto && !e ? "Waiting for the estimate. Until then: " : "The run starts with ") +
+    `the air at ${tKC(T0)} everywhere, ${ground}.` + (START.auto ? " Untick to set the temperature yourself." : "");
+  celsiusHints();
+}
+function celsiusHints() {
+  for (const id of ["in-atmosphere-initial_temperature", "in-ocean-sw.T_abyss"]) {
+    const el = $(id); if (!el) continue;
+    let c = el.parentElement.querySelector(".celsius");
+    if (!c) { c = document.createElement("span"); c.className = "celsius small"; el.parentElement.appendChild(c); }
+    c.textContent = el.value !== "" && isFinite(Number(el.value)) ? `= ${Math.round(Number(el.value) - 273.15)} °C` : "";
+  }
+}
+$("startAuto").onchange = () => {
+  START.auto = $("startAuto").checked;
+  if (!START.auto) CONFIG.surface.initial_profile = START.profile ? { ...START.profile } : null;   // back to what was loaded
+  applyStart();
+};
+async function estimateNow() {                    // the estimate for the settings as they are, without the delay
+  const key = estimateKey();
+  if (!EST.cache[key]) EST.cache[key] = (await api("/api/estimate", { method: "POST", body: JSON.stringify({ config: CONFIG }) })).estimate;
+  EST.seq++; clearTimeout(EST.timer); showEstimate(EST.cache[key]);
+}
+
+function showEstimate(e, note) {
+  const box = $("estimate");
+  EST.last = e || null; applyStart();
+  if (e && e.surface_temperature !== EST.lastT) { EST.lastT = e.surface_temperature; renderOutlook(); }   // (kept while the next one is computed)
+  if (!e) { box.innerHTML = note ? `<div><div class="k">With this air</div><div class="muted">${note}</div></div>` : ""; return; }
+  const gh = e.greenhouse, by = Math.abs(gh).toFixed(Math.abs(gh) < 10 ? 1 : 0);
+  const what = gh >= 0.5 ? `the air warms the ground by ${by} K` : gh <= -0.5 ? `the air cools the ground by ${by} K (it absorbs or scatters the star's light on the way down)`
+    : `the air makes almost no difference (${gh >= 0 ? "+" : "−"}${by} K)`;
+  let t = `about ${tKC(e.surface_temperature)} on average: ${what}; without it ${tKC(e.airless_temperature)}. ` +
+    `Of the ${Math.round(5.670374e-8 * Math.pow(e.surface_temperature, 4))} W/m² the ground radiates, the air sends ${Math.round(e.back_radiation)} back.`;
+  const more = [];
+  if (e.planetary_albedo != null && e.planetary_albedo > e.ground_albedo + 0.02) more.push(`The air itself scatters light back to space: the planet reflects ${Math.round(100 * e.planetary_albedo)}% (the ground alone ${Math.round(100 * e.ground_albedo)}%).`);
+  const f = e.freeze_out;
+  if (f) {
+    if (f.margin < 0) more.push(`<span class="warn">This is below the frost point of ${f.gas} (${tKC(f.frost_point_surface)}): the air would freeze out onto the ground even on average, so this much ${f.gas} cannot stay in the air.</span>`);
+    else if (f.margin < 40) more.push(`Only ${Math.round(f.margin)} K above the frost point of ${f.gas} (${tKC(f.frost_point_surface)}): the winter pole or a night side will reach it.`);
+    if (f.condenses_in_air_at_sigma && f.condenses_in_air_at_sigma.length) more.push(`The upper air is cold enough for ${f.gas} to condense there (clouds of ${f.gas} ice, which this estimate leaves out).`);
+  }
+  if (e.water_vapour != null) more.push(`Water vapour is taken at ${Math.round(100 * e.water_vapour)}% relative humidity.`);
+  if (!e.converged) more.push(`<span class="warn">The estimate did not settle; treat the number as rough.</span>`);
+  if (!START.auto && CONFIG.atmosphere.physics !== "held_suarez" && Math.abs(CONFIG.atmosphere.initial_temperature - meanAir(e)) > 30)
+    more.push(`<span class="warn">The run is set to start at ${tKC(CONFIG.atmosphere.initial_temperature)}, far from this. Tick “Start from the estimate” in the Atmosphere card to begin near it; otherwise the planet first has to warm up or cool down.</span>`);
+  box.innerHTML = `<div><div class="k">With this air (estimate)</div><div>${t}</div></div>` +
+    (more.length ? `<div>${more.join(" ")}</div>` : "") +
+    `<div class="muted small">One column of air under the planet's mean light, with the model's radiation; no clouds, no day and night, no poles. ` +
+    (CONFIG.orbit.tidally_locked ? "It assumes the heat is spread evenly over the planet. A tidally locked planet is far from that: its night side is much colder, and its real average can be tens of K lower."
+      : "The mean of a real, uneven planet is a few K lower, more so with thin air.") + `</div>`;
+}
+function scheduleEstimate() {
+  if (EST.off || !CONFIG) return;
+  const key = estimateKey();
+  if (EST.cache[key]) { clearTimeout(EST.timer); EST.seq++; showEstimate(EST.cache[key]); return; }
+  clearTimeout(EST.timer);
+  EST.timer = setTimeout(async () => {
+    const seq = ++EST.seq;
+    showEstimate(null, "estimating… (up to a minute the first time for a gas mixture)");
+    try {
+      const r = await api("/api/estimate", { method: "POST", body: JSON.stringify({ config: CONFIG }) });
+      EST.cache[key] = r.estimate;
+      if (seq === EST.seq) showEstimate(r.estimate);
+    } catch (err) {
+      if (/not found/i.test(err.message)) { EST.off = true; showEstimate(null); return; }   // an older server
+      if (seq === EST.seq) showEstimate(null, `no estimate: ${err.message}`);
+    }
+  }, 1200);
+}
+function renderOutlook() {
+  if (!CONFIG) return;
+  const o = CONFIG.orbit, a = CONFIG.atmosphere, s = CONFIG.surface, comp = a.composition;
+  const facts = [], warns = [];
+  const S = o.stellar_flux, ps = a.surface_pressure;
+  const A = s.map && s.map.land_albedo != null ? s.map.land_albedo : s.albedo;
+  const Teq = S > 0 ? Math.pow(S * (1 - A) / (4 * SIGMA_SB), 0.25) : null;
+  const Tsub = S > 0 ? Math.pow(S * (1 - A) / SIGMA_SB, 0.25) : null;
+  if (Teq) {
+    facts.push(["Light", `${Math.round(100 * S / 1361)}% of what Earth gets, ${Math.round(100 * S / 586)}% of what Mars gets.`]);
+    facts.push(["Temperature without air", `${tKC(Teq)} on average (ground albedo ${A})` +
+      (o.tidally_locked ? `; up to ${tKC(Tsub)} under the star, far colder on the night side.` : "; colder at the poles and in winter.")]);
+  }
+  if (ps > 0) facts.push(["Air", `${fmtP(ps)} at the surface: ${cmp(ps / 610, "Mars")}, ${cmp(ps / 101325, "Earth")}.` +
+    (ps < 3000 ? " Air this thin warms the surface by a few K only (on Mars about 5 K)." : "")]);
+  if (a.condensable) {
+    const x = comp[a.condensable] || 0, Tf = frostPoint(a.condensable, x * ps);
+    if (!(x > 0)) warns.push(`${a.condensable} is set to freeze out, but it is not among the gases.`);
+    else if (Tf) facts.push(["Freeze-out", `${a.condensable} (${fmtP(x * ps)} of the air) turns to frost on any surface colder than ${tKC(Tf)}. ` +
+      `Where no light falls for long (${o.tidally_locked ? "the night side" : "the winter pole"}) the ground cools towards that unless the air brings enough heat: then frost caps grow and the air pressure falls.`]);
+  }
+  // a sea: on a map the cells below sea level; without a map a wet surface with the water cycle (an aquaplanet)
+  const sea = s.map ? !!(MAP_PREVIEW && MAP_PREVIEW.land_fraction < 0.999) : !!a.water && s.wetness >= 1;
+  const ice = s.sea_ice == null ? !!a.water : !!s.sea_ice;
+  if (a.water || sea) {
+    let t;
+    if (ps < 611.7) t = "Below 6.1 mbar liquid water cannot exist: only ice and vapour.";
+    else if (Teq >= 273.15) t = "Warm enough on average for liquid water.";
+    else t = `Liquid water needs ${tKC(273.15)}. Without a greenhouse effect the average is ${Math.round(273.15 - Teq)} K short` +
+      (o.tidally_locked && Tsub > 273.15 ? ", but under the star it can melt." : ": expect ice, unless the air traps a lot of heat.");
+    if (WATER_NOTE.length) t += ` <span class="muted">Switched on together with the water: ${WATER_NOTE.join("; ")}.</span>`;
+    facts.push(["Water", t]);
+  }
+  if (a.water && sea && s.wetness > 0 && s.wetness < 1) warns.push(`The sea evaporates at only ${Math.round(100 * s.wetness)}% of the rate of open water (Surface → Advanced → evaporation). A sea of water is 1.`);
+  if (a.water && s.map && !sea && MAP_PREVIEW && (s.map.land_model ?? "soil") === "soil" && s.map.field_capacity_mm === 0)
+    warns.push("The water cycle is on, but there is no sea and the soil holds no water: nothing can evaporate, the air stays as dry as it starts.");
+  if (comp.H2O > 0 && !a.water) warns.push(`H2O is among the gases, but the water cycle is off: it stays a gas (${fmtP(comp.H2O * ps)} of it everywhere) and cannot condense, rain, snow or freeze. For real water switch on the water cycle and remove it from the gases.`);
+  if (a.water && !sea && !s.map && !(s.wetness > 0)) warns.push("The water cycle is on, but the ground is dry and there is no sea: nothing can evaporate, the air stays as dry as it starts.");
+  // (a frozen world: by the estimate with this air where there is one, else by the temperature without air)
+  const Tworld = EST.lastT > 0 ? EST.lastT : Teq;
+  if (CONFIG.ocean.model === "shallow_water" && Tworld && Tworld < 255 && CONFIG.ocean.sw && CONFIG.ocean.sw.T_abyss > 271.25)
+    warns.push(`The deep water of the ocean is set to ${CONFIG.ocean.sw.T_abyss} K, above freezing: on a frozen planet it would keep melting the ice from below. About 269 K suits a frozen world.`);
+  if (sea && !ice) warns.push("There is a sea, but sea ice is off: the water can cool far below freezing without ever freezing. Switch sea ice on.");
+  $("outlook").innerHTML = facts.map(([k, v]) => `<div><div class="k">${k}</div><div>${v}</div></div>`).join("") +
+    warns.map(w => `<div class="warn">${w}</div>`).join("");
+}
+
+
+// ---------------------------------------------------------------- planet tab
+// A body (mass, iron core -> radius, gravity), the heat that comes out of it, and a generated
+// terrain. The numbers are computed by the server (planets/terrain.py, planets/interior.py);
+// the page only holds the sliders. Nothing here changes the Setup form until "Use in Setup".
+const PL_G = 6.6743e-11, PL_ME = 5.9722e24, PL_RE = 6371.0;
+let PL = null, PL_PREV = null, PL_SAVED = null, PL_HEAT = null, plSeq = 0, plTimer = null, plHeatTimer = null, PL_SET = {};
+let plBusy = false, plWant = false;
+const PL_ROWS = {
+  plBody: [["core", "Iron core (share of the mass)", 0, 0.7, 0.01, v => `${Math.round(100 * v)}% (Earth 33%, Mars 24%, Mercury 70%): more iron, a smaller and denser planet`]],
+  plHeat: [["age", "Age (billion years)", 0.5, 12, 0.1, v => `the Earth is 4.55: the older a planet, the less radioactive heat is left`],
+           ["urey", "Radioactive share of the heat that comes out", 0.2, 1, 0.01, v => `${Math.round(100 * v)}%: the rest is heat left from the planet's birth (Earth about 40%; an old planet under one rigid plate about 70%)`]],
+  plTerr: [["plates", "Number of plates", 2, 40, 1, v => `the Earth has 7 large and about 8 small ones`, "plates"],
+           ["ocean_share", "", 0, 0.9, 0.01, v => `${Math.round(100 * v)}% of the surface lies low` + (PL.terr.tectonics === "plates" ? " (Earth: 60% ocean floor)" : " (Mars: about a third)")],
+           ["plate_speed", "Speed of the fastest plate (cm per year)", 1, 15, 0.5, v => `Earth: 2 to 8; 5 cm/yr of collision builds a full-height range, faster a wider one`, "plates"],
+           ["wear", "How worn the mountain belts are", 0, 0.9, 0.05, v => v < 0.05 ? "young ranges at their full height" : `${Math.round(100 * (1 - v))}% of their height is left`, "plates"],
+           ["volcanoes", "Shield volcanoes over the hot spot", 0, 8, 1, v => v ? "" : "none"],
+           ["volcano_height", "Their height (share of what the gravity allows)", 0, 1, 0.05, v => `up to ${(v * PL_LIM().shield_km).toFixed(1)} km`],
+           ["craters", "Craters (age of the surface)", 0, 3, 0.05, v => v === 0 ? "none: a young surface, renewed like the Earth's" : v <= 1.05 ? `${v.toFixed(2)} × the old highlands of Mars` : `${v.toFixed(2)} × Mars' highlands: as battered as the Moon's`],
+           ["erosion", "Rivers (how long water has worked)", 0, 2, 0.05, v => v === 0 ? "never any running water" : `${v < 0.4 ? "a short wet era" : v <= 1.2 ? "a long wet era" : "water for most of its history"}: valleys cut, basins filled with sediment`],
+           ["roughness", "Small-scale relief", 0, 3, 0.1, v => v === 0 ? "smooth" : `${(0.365 * v / PL_LIM().gravity_rel).toFixed(2)} km of hills and hollows`]],
+};
+function plGravity() { return PL_G * PL.mass * PL_ME / Math.pow(PL.radius_km * 1000, 2); }
+// (the same relation as exogcm.planets.interior.rocky_radius: Zeng, Sasselov and Jacobsen 2016)
+function plRockyRadius() { return PL_RE * (1.07 - 0.21 * PL.core) * Math.pow(PL.mass, 1 / 3.7); }
+function PL_LIM() {
+  const l = META.terrain.limits_1g, g = plGravity() / 9.80665, out = { gravity_rel: g };
+  for (const k of Object.keys(l)) if (k !== "gravity_rel") out[k] = l[k] / g;
+  return out;
+}
+function plTarget(key) { return key in PL.terr ? PL.terr : PL; }
+function plRow(box, [key, label, min, max, step, say, only]) {
+  const d = document.createElement("div"); d.className = "plrow"; if (only) d.dataset.only = only;
+  d.innerHTML = `<div class="lbl">${label}</div><input type="range" min="${min}" max="${max}" step="${step}"><input type="number" min="${min}" max="${max}" step="${step}"><div class="say"></div>`;
+  const [rng, num] = d.querySelectorAll("input"), sayEl = d.querySelector(".say");
+  const show = () => { const v = plTarget(key)[key]; if (document.activeElement !== rng) rng.value = v; if (document.activeElement !== num) num.value = v; sayEl.textContent = say ? say(Number(v)) : ""; };
+  const take = (el) => { let v = Number(el.value); if (!isFinite(v)) return; v = Math.max(min, Math.min(max, v)); plTarget(key)[key] = v; plChanged(key); };
+  rng.oninput = () => take(rng); num.onchange = () => { take(num); num.blur(); };
+  PL_SET[key] = show; box.appendChild(d);
+}
+function plRefreshRows() {
+  for (const f of Object.values(PL_SET)) f();
+  const one = PL.terr.tectonics === "one_plate";
+  document.querySelectorAll("#plTerr .plrow").forEach(d => { if (d.dataset.only) d.style.display = d.dataset.only === PL.terr.tectonics ? "" : "none"; });
+  const lbl = [...document.querySelectorAll("#plTerr .plrow .lbl")].find(x => x.dataset.k === "ocean_share") || document.querySelectorAll("#plTerr .plrow .lbl")[1];
+  lbl.dataset.k = "ocean_share"; lbl.textContent = one ? "Lowlands (share of the surface)" : "Ocean floor (share of the crust)";
+}
+function plBodyRefresh() {
+  if (PL.ordinary) PL.radius_km = Number(plRockyRadius().toPrecision(4));
+  $("plRadius").value = PL.radius_km; $("plRadius").disabled = PL.ordinary; $("plOrdinary").checked = PL.ordinary;
+  const g = plGravity(), R = PL.radius_km * 1000, M = PL.mass * PL_ME;
+  const rho = M / (4 / 3 * Math.PI * R ** 3), vesc = Math.sqrt(2 * PL_G * M / R);
+  $("plBodyOut").innerHTML = `<div><div class="k">Gravity</div><div>${g.toFixed(2)} m/s² (${(g / 9.80665).toFixed(2)} g)</div></div>` +
+    `<div><div class="k">Size, density</div><div>${(PL.radius_km / PL_RE).toFixed(2)} Earth radii, ${(rho / 1000).toFixed(2)} g/cm³ (Earth 5.51, Mars 3.93)` +
+    (PL.ordinary ? "" : `; an ordinary rocky planet of this mass would be ${Math.round(plRockyRadius())} km`) + `</div></div>` +
+    `<div><div class="k">Escape speed</div><div>${(vesc / 1000).toFixed(1)} km/s (Earth 11.2, Mars 5.0): the higher, the better the planet holds its air</div></div>` +
+    (rho < 2500 || rho > 9000 ? `<div class="warn">A density of ${(rho / 1000).toFixed(1)} g/cm³ is not that of rock and iron: check the mass and the radius.</div>` : "");
+  const l = PL_LIM();
+  $("plLimits").innerHTML = `What this gravity (${l.gravity_rel.toFixed(2)} g) allows: mountain ranges about <b>${l.range_km.toFixed(1)} km</b> above their surroundings (their highest peaks up to twice that), ` +
+    `trenches ${l.trench_km.toFixed(1)} km deep, the highest volcano about <b>${l.shield_km.toFixed(1)} km</b>` +
+    (PL.terr.tectonics === "plates" ? `, ocean floor ${l.ocean_floor_km.toFixed(1)} km below the continents.` : `, lowlands ${l.lowland_km.toFixed(1)} km below the highlands.`);
+}
+// the sliders of a generated map that was saved (its parameters travel with the map)
+function plFillMaps() {
+  const mine = MAPS.filter(m => m.meta && m.meta.generated);
+  $("plFromMap").innerHTML = `<option value="">— choose a map —</option>` + mine.map(m => `<option value="${m.source}">${m.name}</option>`).join("");
+  $("plFromMap").disabled = !mine.length;
+}
+function plApply(g) {
+  for (const k of Object.keys(PL.terr)) if (g[k] !== undefined) PL.terr[k] = g[k];
+  PL.radius_km = g.radius_km; PL.ordinary = false;
+  PL.mass = Number((g.gravity * Math.pow(g.radius_km * 1000, 2) / PL_G / PL_ME).toPrecision(6));
+  if ([1024, 2048].includes(g.width)) $("plWidth").value = g.width;
+  plShowAll(); plChanged("map");
+}
+function plShowAll() { $("plMass").value = PL.mass; $("plMass")._refresh(); $("plTect").value = PL.terr.tectonics; $("plSeed").value = PL.terr.seed; }
+function plChanged(key) {
+  PL_SAVED = null; $("plUse").disabled = true;
+  // (the sliders survive a reload of the page)
+  try { localStorage.setItem("exogcm.planet", JSON.stringify({ ...PL, seaTouched: false, width: $("plWidth").value })); } catch (e) { /* no storage: nothing is remembered */ }
+  plBodyRefresh(); plRefreshRows();
+  clearTimeout(plHeatTimer); plHeatTimer = setTimeout(plHeat, 250);
+  if (!["age", "urey", "width"].includes(key)) { clearTimeout(plTimer); plTimer = setTimeout(plPreview, 300); }
+}
+// One preview at a time, and only the latest setting counts: dragging a slider must not
+// queue a preview for every position it passed.
+async function plPreview() {
+  if (plBusy) { plWant = true; return; }
+  plBusy = true;
+  try { do { plWant = false; await plMake(false); } while (plWant); } finally { plBusy = false; }
+}
+async function plHeat() {
+  const o = CONFIG.orbit, locked = !!o.tidally_locked, k2q = Number($("plK2Q").value);
+  const body = { radius_km: PL.radius_km, gravity: plGravity(), age_gyr: PL.age, urey: PL.urey };
+  if (locked && o.eccentricity > 0 && k2q > 0) Object.assign(body, { star_mass: STAR.M, distance_au: ORBIT_A, eccentricity: o.eccentricity, k2_over_q: k2q });
+  try {
+    const h = PL_HEAT = await api("/api/interior", { method: "POST", body: JSON.stringify(body) });
+    const mw = x => (1000 * x).toFixed(x < 0.01 ? 1 : 0);
+    const tides = h.tidal_flux > 0 ? `${mw(h.tidal_flux)} from tides` : locked ? (o.eccentricity > 0 ? "no tides counted" : "no tides: the orbit in Setup is a circle") : "tides not counted (the formula holds for a locked rotation; the planet in Setup turns freely)";
+    $("plHeatOut").innerHTML = `<div><div class="k">Heat flow</div><div><b>${mw(h.flux)} mW/m²</b>: ${(h.flux / h.earth_flux).toFixed(2)} × the Earth's (${mw(h.earth_flux)}), ` +
+      `${(h.flux / h.mars_flux).toFixed(1)} × that of Mars (about ${mw(h.mars_flux)}); Io: ${mw(h.io_flux)}</div></div>` +
+      `<div><div class="k">Where it comes from</div><div>${mw(h.radiogenic_flux)} radioactive decay, ${mw(h.interior_flux - h.radiogenic_flux)} left from the planet's birth, ${tides}</div></div>` +
+      (h.tidal_flux > 2 * h.interior_flux ? `<div class="warn">Tides dominate: a world like this is volcanic all over, as Io is.</div>` : "") +
+      `<div class="small muted">For the climate this is small next to the star's light (hundreds of W/m²); it matters under thick ice and on the night side of a locked planet.</div>`;
+  } catch (e) { $("plHeatOut").innerHTML = `<div class="warn">${e.message}</div>`; }
+}
+function plParams(full) { return { ...PL.terr, radius_km: PL.radius_km, gravity: Number(plGravity().toPrecision(6)), width: full ? Number($("plWidth").value) : 512 }; }
+async function plMake(full) {
+  const seq = ++plSeq, t0 = Date.now(), wanted = JSON.stringify(plParams(full));
+  if (!full) $("plGenMsg").textContent = "making the preview…";
+  try {
+    const r = await api("/api/terrain", { method: "POST", body: JSON.stringify({ params: plParams(full), nx: 512 }) });
+    r.full = full;
+    // shown unless the sliders have moved on meanwhile (a full-size map is always handed back)
+    if (seq === plSeq || (full && wanted === JSON.stringify(plParams(true)))) {
+      PL_PREV = r;
+      if (!full) $("plGenMsg").textContent = `preview ready in ${((Date.now() - t0) / 1000).toFixed(1)} s`;
+      if (!PL.seaTouched && r.info.suggested_sea_level_m != null) $("plSea").value = Math.round(r.info.suggested_sea_level_m / 10) * 10;
+      plDraw(); plInfo();
+    }
+    return r;
+  } catch (e) { if (full) throw e; if (seq === plSeq) $("plGenMsg").textContent = e.message; return null; }
+}
+function plRamp(s, t) { t = Math.max(0, Math.min(1, t)); for (let i = 1; i < s.length; i++) if (t <= s[i][0]) {
+  const f = (t - s[i - 1][0]) / (s[i][0] - s[i - 1][0]); return s[i - 1][1].map((c, k) => c + f * (s[i][1][k] - c)); } return s[s.length - 1][1]; }
+function plDraw() {
+  const p = PL_PREV, cv = $("plCanvas"); if (!p) return;
+  const ny = p.shape[0], nx = p.shape[1], z = p.z, h = p.info.height_km;
+  cv.width = nx; cv.height = ny;
+  const ctx = cv.getContext("2d"), img = ctx.createImageData(nx, ny), d = img.data;
+  const seaOn = $("plSeaOn").checked, sea = Number($("plSea").value) || 0, lo = 1000 * h.min, hi = 1000 * h.max;
+  const LAND = [[0, [72, 118, 62]], [.3, [150, 150, 84]], [.65, [140, 102, 72]], [1, [246, 246, 246]]];
+  const SEA = [[0, [122, 190, 220]], [1, [14, 38, 88]]];
+  const BARE = [[0, [58, 46, 42]], [.45, [132, 100, 76]], [.8, [190, 164, 134]], [1, [244, 238, 228]]];
+  const plates = $("plView").value === "plates" && p.plate;
+  const pxm = 1000 * p.info.pixel_km * p.info.shape[1] / nx, ex = 6;
+  for (let j = 0; j < ny; j++) {
+    const cosl = Math.max(0.05, Math.cos(Math.PI * (0.5 - (j + 0.5) / ny)));
+    for (let i = 0; i < nx; i++) {
+      const v = z[j][i]; let c;
+      if (plates) {
+        const k = p.plate[j][i], oc = p.info.plates[k] && p.info.plates[k].type === "oceanic", hue = (k * 47) % 60;
+        c = oc ? [40 + hue, 90 + hue, 150 + hue * 0.8] : [150 + hue, 120 + hue * 0.8, 70 + hue * 0.5];
+        if (p.boundary[j][i]) c = [20, 20, 24];
+      } else if (seaOn) c = v >= sea ? plRamp(LAND, (v - sea) / Math.max(1, hi - sea)) : plRamp(SEA, (sea - v) / Math.max(1, sea - lo));
+      else c = plRamp(BARE, (v - lo) / Math.max(1, hi - lo));
+      // light from the north-west
+      let s = 1;
+      if (!(seaOn && !plates && v < sea)) {
+        const dx = (z[j][(i + nx - 1) % nx] - z[j][(i + 1) % nx]) / (2 * pxm * cosl), dy = (z[Math.max(0, j - 1)][i] - z[Math.min(ny - 1, j + 1)][i]) / (2 * pxm);
+        s = Math.max(0.5, Math.min(1.4, 1 + ex * (dx + dy)));
+      }
+      const o = 4 * (j * nx + i); d[o] = c[0] * s; d[o + 1] = c[1] * s; d[o + 2] = c[2] * s; d[o + 3] = 255;
+    }
+  }
+  ctx.putImageData(img, 0, 0);
+}
+function plInfo() {
+  const p = PL_PREV; if (!p) return;
+  const i = p.info, h = i.height_km, sea = i.suggested_sea_level_m, km = x => `${x >= 0 ? "+" : "−"}${Math.abs(x).toFixed(1)} km`;
+  const rows = [["Heights", `from ${km(h.min)} to ${km(h.max)} about the mean; nine tenths of the surface lie between ${km(h.p05)} and ${km(h.p95)}`]];
+  if (i.parameters.tectonics === "plates") {
+    const n = i.plates.length, oc = i.plates.filter(x => x.type === "oceanic").length;
+    rows.push(["Plates", `${n}: ${n - oc} continental, ${oc} oceanic; the highest mountain belt stands ${i.highest_belt_km.toFixed(1)} km above its surroundings along its crest`]);
+  }
+  if (sea != null) rows.push(["A sea", `at ${Math.round(sea)} m it floods the ${i.parameters.tectonics === "plates" ? "ocean floor" : "lowlands"}: ${Math.round(100 * i.low_share)}% of the surface; the highest peak is then ${((1000 * h.max - sea) / 1000).toFixed(1)} km above the water`]);
+  if (i.volcanoes.length) rows.push(["Volcanoes", `${i.volcanoes.length}, the highest ${Math.max(...i.volcanoes.map(v => v.height_km)).toFixed(1)} km above its base`]);
+  if (i.craters.count) rows.push(["Craters", `${i.craters.count.toLocaleString("en")} from ${Math.round(i.craters.smallest_km)} km up (smaller ones do not show at this map size), the largest ${Math.round(i.craters.largest_km)} km`]);
+  if (i.erosion) rows.push(["Rivers", `the deepest valley ${i.erosion.deepest_valley_km.toFixed(1)} km; on average ${Math.round(i.erosion.mean_removed_m)} m of rock carried away`]);
+  rows.push(["Map", `${i.shape[1]} × ${i.shape[0]}, one pixel ${i.pixel_km.toFixed(0)} km at the equator` + (p.full ? "" : " (quick preview: craters and valleys differ in detail at full size)")]);
+  $("plInfo").innerHTML = rows.map(([k, v]) => `<div><div class="k">${k}</div><div>${v}</div></div>`).join("");
+}
+function plFromSetup() {
+  const pl = CONFIG.planet;
+  PL.radius_km = pl.radius_km; PL.ordinary = false;
+  PL.mass = Number((pl.gravity * Math.pow(pl.radius_km * 1000, 2) / PL_G / PL_ME).toPrecision(6));
+  $("plMass").value = PL.mass; $("plMass")._refresh();
+  $("plBodyMsg").textContent = `taken from Setup: ${pl.radius_km} km, ${pl.gravity} m/s²`;
+  plChanged("mass");
+}
+function openPlanet() {
+  if (!META || !META.terrain) { $("plOld").style.display = ""; return; }
+  if (PL) { plHeat(); return; }                       // (the orbit in Setup may have changed)
+  PL = { mass: 1, core: 0.325, ordinary: true, radius_km: PL_RE, age: 4.55, urey: 0.42, seaTouched: false, terr: { ...META.terrain.defaults } };
+  delete PL.terr.radius_km; delete PL.terr.gravity; delete PL.terr.width;
+  let kept = null;
+  try { kept = JSON.parse(localStorage.getItem("exogcm.planet") || "null"); } catch (e) { kept = null; }
+  if (kept && kept.terr && kept.mass > 0 && kept.radius_km > 0) {
+    for (const k of ["mass", "core", "ordinary", "radius_km", "age", "urey"]) if (kept[k] !== undefined) PL[k] = kept[k];
+    for (const k of Object.keys(PL.terr)) if (kept.terr[k] !== undefined) PL.terr[k] = kept.terr[k];
+    if (["1024", "2048"].includes(kept.width)) $("plWidth").value = kept.width;
+  } else kept = null;
+  $("plMassBox").appendChild(buildScale("plMass", "Mass", { min: 0.02, max: 10, units: [["Earth masses", 1, true]],
+    marks: [[0.0553, "Mercury"], [0.107, "Mars"], [0.815, "Venus"], [1, "Earth"], [5, "super-Earth"]],
+    say: v => `${(v * 5.9722).toPrecision(3)}·10²⁴ kg` }, () => { PL.mass = Number($("plMass").value); plChanged("mass"); }));
+  for (const [box, rows] of Object.entries(PL_ROWS)) for (const r of rows) plRow($(box), r);
+  $("plTect").value = PL.terr.tectonics; $("plSeed").value = PL.terr.seed;
+  $("plTect").onchange = () => {
+    PL.terr.tectonics = $("plTect").value;
+    // what suits the kind of crust: a rigid plate keeps its craters and grows big volcanoes
+    Object.assign(PL.terr, PL.terr.tectonics === "one_plate" ? { craters: 1, ocean_share: 0.35, volcanoes: 3, volcano_height: 1, erosion: 0 }
+      : { craters: 0, ocean_share: 0.6, volcanoes: 2, volcano_height: 0.6, erosion: 0.5 });
+    plChanged("tectonics");
+  };
+  $("plSeed").onchange = () => { PL.terr.seed = Math.max(0, Math.round(Number($("plSeed").value) || 0)); plChanged("seed"); };
+  $("plDice").onclick = () => { PL.terr.seed = Math.floor(Math.random() * 100000); $("plSeed").value = PL.terr.seed; plChanged("seed"); };
+  $("plOrdinary").onchange = () => { PL.ordinary = $("plOrdinary").checked; plChanged("radius"); };
+  $("plRadius").onchange = () => { const v = Number($("plRadius").value); if (v > 0) { PL.radius_km = v; plChanged("radius"); } };
+  $("plK2Q").onchange = plHeat;
+  $("plFromSetup").onclick = plFromSetup;
+  $("plToSetup").onclick = () => {
+    setField("planet", "radius_km", PL.radius_km); setField("planet", "gravity", Number(plGravity().toPrecision(5)));
+    for (const k of ["radius_km", "gravity"]) { const el = $(`in-planet-${k}`); if (el._refresh) el._refresh(); }
+    updateSummary(); $("plBodyMsg").textContent = `Setup now has ${PL.radius_km} km and ${plGravity().toPrecision(5)} m/s²`;
+  };
+  $("plHeatUse").onclick = () => {
+    if (!PL_HEAT) return;
+    const q = Number(PL_HEAT.flux.toPrecision(3));
+    setField("surface", "geothermal_flux", q); updateSummary();
+    $("plHeatMsg").textContent = `Setup → Surface → Advanced now has ${q} W/m²`;
+  };
+  $("plView").onchange = plDraw; $("plSeaOn").onchange = plDraw;
+  $("plSea").oninput = () => { PL.seaTouched = true; plDraw(); };
+  $("plCanvas").onmousemove = (e) => {
+    const p = PL_PREV; if (!p) return;
+    const r = e.target.getBoundingClientRect(), i = Math.min(p.shape[1] - 1, Math.floor((e.clientX - r.left) / r.width * p.shape[1])), j = Math.min(p.shape[0] - 1, Math.floor((e.clientY - r.top) / r.height * p.shape[0]));
+    const lat = 90 - (j + 0.5) * 180 / p.shape[0], lon = -180 + (i + 0.5) * 360 / p.shape[1], sea = Number($("plSea").value) || 0;
+    $("plCursor").textContent = `${Math.abs(lat).toFixed(0)}°${lat >= 0 ? "N" : "S"} ${Math.abs(lon).toFixed(0)}°${lon >= 0 ? "E" : "W"}: ${Math.round(p.z[j][i])} m` + ($("plSeaOn").checked ? ` (${Math.round(p.z[j][i] - sea)} m from the sea level)` : "");
+  };
+  $("plSave").onclick = async () => {
+    const name = $("plName").value.trim();
+    if (!/^[A-Za-z0-9_-]{1,40}$/.test(name)) { $("plSaveMsg").textContent = "Give the map a name: letters, digits, - or _ (no spaces)."; return; }
+    $("plSave").disabled = true;
+    const t0 = Date.now(), usual = Number($("plWidth").value) > 1024 ? "about a minute" : "about 15 seconds";
+    const tick = () => { $("plSaveMsg").textContent = `making the map at ${$("plWidth").value} × ${$("plWidth").value / 2}… ${Math.round((Date.now() - t0) / 1000)} s (usually ${usual}; the preview keeps working meanwhile)`; };
+    tick(); const ticker = setInterval(tick, 1000);
+    try {
+      const r = PL_PREV && PL_PREV.full && PL_PREV.info.shape[1] === Number($("plWidth").value) && JSON.stringify({ ...PL_PREV.info.parameters, width: 0 }) === JSON.stringify({ ...PL_PREV.info.parameters, ...plParams(true), width: 0 })
+        ? PL_PREV : await plMake(true);
+      const saved = await api("/api/terrain/save", { method: "POST", body: JSON.stringify({ key: r.key, name }) });
+      await loadMaps(CONFIG.surface.map ? CONFIG.surface.map.source : "");
+      plFillMaps(); clearInterval(ticker);
+      // (the sliders may have moved while it was made: the saved map is the one of the click)
+      const same = JSON.stringify(r.info.parameters) === JSON.stringify({ ...r.info.parameters, ...plParams(true) });
+      PL_SAVED = same ? saved : null; $("plUse").disabled = !same;
+      $("plSaveMsg").textContent = `Saved as "${name}" (${saved.shape[1]} × ${saved.shape[0]}, ${Math.round((Date.now() - t0) / 1000)} s): it is in the map list of Setup now.` +
+        (same ? "" : " The sliders have changed since: this map is the one from when you pressed Save.");
+    } catch (e) { clearInterval(ticker); $("plSaveMsg").textContent = e.message; }
+    $("plSave").disabled = false;
+  };
+  $("plUse").onclick = async () => {
+    if (!PL_SAVED) return;
+    await loadMaps(PL_SAVED.source);
+    const sea = $("plSeaOn").checked ? Number($("plSea").value) || 0 : Math.floor(PL_SAVED.min_m) - 100;
+    CONFIG.surface.map = { ...MAP_DEFAULT, ...(CONFIG.surface.map || {}), source: PL_SAVED.source, sea_level_m: Math.round(sea), ocean_fraction: null, water_layer_m: null, plasim_fields: true };
+    setField("planet", "radius_km", PL.radius_km); setField("planet", "gravity", Number(plGravity().toPrecision(5)));
+    for (const k of ["radius_km", "gravity"]) { const el = $(`in-planet-${k}`); if (el._refresh) el._refresh(); }
+    fillMapUI(); updateSummary(); showTab("setup");
+  };
+  plFillMaps();
+  $("plFromMap").onchange = () => {
+    const m = MAPS.find(x => x.source === $("plFromMap").value);
+    if (m && m.meta && m.meta.generated) plApply(m.meta.generated);
+  };
+  $("plWidth").onchange = () => plChanged("width");
+  if (kept) { plShowAll(); $("plBodyMsg").textContent = "the sliders are as you left them"; plChanged("restore"); } else plFromSetup();
+}
+
+// ---------------------------------------------------------------- summary
+const R_UNI = 8.314462618;
+let validateTimer = null;
+function updateSummary() {
+  if (!CONFIG) return;
+  waterRules();
+  const comp = CONFIG.atmosphere.composition;
+  const mm = {}; META.species.forEach(s => mm[s.name] = s.molar_mass_g);
+  const sum = Object.values(comp).reduce((a, b) => a + b, 0);
+  const mu = Object.entries(comp).reduce((a, [g, x]) => a + x * (mm[g] || 0), 0);
+  refreshGases(); renderOutlook(); scheduleEstimate(); celsiusHints();
+  const r = CONFIG.run, p = CONFIG.planet, o = CONFIG.orbit, a = CONFIG.atmosphere;
+  const sid = p.rotation_period_hours * 3600, yr = o.year_days * 86400;
+  const solar = o.tidally_locked ? sid : 1 / (1 / sid - 1 / yr);
+  // same rule as exogcm.planets.builder.stable_timestep (Courant 0.6 at 100 m/s)
+  const dtStable = 0.6 * p.radius_km * 1000 / (100 * r.truncation);
+  const dt = Math.min(solar / r.steps_per_day, dtStable);
+  const steps = Math.ceil(r.duration_days * solar / dt);
+  const dist = $("orbit-distance"); if (dist) { dist.value = Number(ORBIT_A.toPrecision(4)); dist._refresh(); }
+  const items = [
+    ["Star", `${dwarfAt(STAR.T).type} ${starKind(STAR.T)}, ${Math.round(STAR.T)} K`],
+    ["Distance, year", `${Number(ORBIT_A.toPrecision(3))} AU, ${Number(Number(o.year_days).toPrecision(4))} days`],
+    ["Mean molar mass", `${mu.toFixed(2)} g/mol`],
+    ["Gas constant R", mu > 0 ? `${(R_UNI / mu * 1000).toFixed(1)} J kg⁻¹ K⁻¹` : "–"],
+    ["Surface pressure", `${(a.surface_pressure / 1e5).toPrecision(3)} bar`],
+    ["Solar day", `${(solar / 3600).toFixed(2)} h`],
+    ["Time step", `${(dt / 60).toFixed(1)} min` + (dt < solar / r.steps_per_day ? " (stability limit)" : "")],
+    ["Total steps", steps.toLocaleString("en")],
+    ["Outputs", Math.ceil(r.duration_days * solar / (r.output_every_hours * 3600)).toLocaleString("en")],
+    ["Grid", `T${r.truncation}, ${r.levels} levels`],
+    ["Surface", CONFIG.surface.map ? `map ${CONFIG.surface.map.source}` + (MAP_PREVIEW ? `, land ${(100 * MAP_PREVIEW.land_fraction).toFixed(0)}%` : "")
+      + ((CONFIG.surface.map.land_model ?? "soil") === "soil" ? ", soil + snow" : ", slab land") : "uniform"],
+  ];
+  scheduleMapPreview();
+  $("summary").innerHTML = items.map(([k, v]) => `<div>${k}</div><div>${v}</div>`).join("");
+  clearTimeout(validateTimer);
+  validateTimer = setTimeout(async () => {
+    const { problems, remarks = [] } = await api("/api/validate", { method: "POST", body: JSON.stringify({ config: CONFIG }) });
+    // (the remark on H2O as a gas is already in "What to expect")
+    $("problems").innerHTML = problems.map(x => `<li>${x}</li>`).join("")
+      + remarks.filter(x => !x.includes("permanent gas")).map(x => `<li class="remark">${x}</li>`).join("");
+    $("startRun").disabled = problems.length > 0;
+  }, 250);
+}
+
+$("loadPreset").onclick = () => fillForm(META.presets[$("presetSel").value]);
+// ---------------------------------------------------------------- own presets
+function fillPresets(select) {
+  const own = new Set(META.own_presets || []), sel = $("presetSel"), cur = select || sel.value;
+  sel.innerHTML = Object.keys(META.presets).map(n => `<option value="${n.replace(/"/g, "&quot;")}">${own.has(n) ? "★ " : ""}${n}</option>`).join("");
+  if (cur && META.presets[cur]) sel.value = cur;
+  presetPicked();
+}
+function presetPicked() {
+  const mine = (META.own_presets || []).includes($("presetSel").value);
+  $("delPreset").style.display = mine ? "" : "none";
+  if (mine) $("presetName").value = $("presetSel").value;
+}
+$("presetSel").onchange = presetPicked;
+async function reloadPresets(select) { const m = await api("/api/presets"); META.presets = m.presets; META.own_presets = m.own_presets || []; fillPresets(select); }
+$("savePreset").onclick = async () => {
+  const name = $("presetName").value.trim();
+  if (!name) { $("presetMsg").textContent = "Give the settings a name first."; return; }
+  readForm();
+  try {
+    await api("/api/presets", { method: "POST", body: JSON.stringify({ name, config: CONFIG }) });
+    await reloadPresets(name);
+    $("presetMsg").textContent = `Saved: "${name}" is in the preset list now (★).`;
+  } catch (e) { $("presetMsg").textContent = e.message; }
+};
+$("delPreset").onclick = async () => {
+  const name = $("presetSel").value;
+  try {
+    await api("/api/presets", { method: "POST", body: JSON.stringify({ delete: name }) });
+    await reloadPresets(); $("presetMsg").textContent = `"${name}" deleted.`;
+  } catch (e) { $("presetMsg").textContent = e.message; }
+};
+// ---------------------------------------------------------------- data sets
+let dataTimer = null;
+async function refreshData() {
+  let st;
+  try { st = await api("/api/data"); } catch (e) { $("dataCard").style.display = "none"; return; }   // an older server
+  const busy = Object.values(st.sets).some(s => s.fetching || s.queued);
+  const mb = x => x >= 1000 ? (x / 1000).toFixed(1) + " GB" : x + " MB";
+  $("dataRows").innerHTML = Object.entries(st.sets).map(([name, s]) => {
+    let state = s.installed ? `<span style="color: var(--ok, #7fd1ae)">installed</span>` : s.fetching
+      ? `downloading ${s.fetching.file}: ${s.fetching.total ? Math.round(100 * s.fetching.done / s.fetching.total) + "%" : (s.fetching.done / 1e6).toFixed(0) + " MB"}`
+      : s.queued ? "waiting its turn" : s.error ? `<span class="warn" style="color: var(--warn)">failed: ${s.error}</span>`
+      : `<button class="btn secondary" data-set="${name}" style="padding: 2px 10px">Download (${mb(s.size_mb)})</button>`;
+    return `<div class="small" style="display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 12px; padding: 5px 0; border-top: 1px solid var(--line)">
+      <div><b>${s.title}</b><br><span class="muted">for ${s.needed_for}</span></div><div style="text-align: right">${state}</div></div>`;
+  }).join("");
+  $("dataRows").querySelectorAll("button[data-set]").forEach(b => b.onclick = () => startData(b.dataset.set));
+  const need = st.groups.basic.filter(n => !st.sets[n].installed);
+  $("dataBasic").style.display = need.length ? "" : "none"; $("dataBasic").disabled = busy;
+  $("dataMsg").textContent = `Folder: ${st.data_dir}` + (need.length ? "" : " · everything the built-in presets need is there");
+  clearTimeout(dataTimer);
+  if (busy) dataTimer = setTimeout(refreshData, 1500); else if (refreshData.wasBusy) updateSummary();   // problems may be gone
+  refreshData.wasBusy = busy;
+}
+async function startData(name) {
+  try { await api("/api/data/fetch", { method: "POST", body: JSON.stringify({ name }) }); } catch (e) { $("dataMsg").textContent = e.message; }
+  refreshData();
+}
+$("dataBasic").onclick = () => startData("basic");
+$("startRun").onclick = async () => {
+  readForm();
+  $("startRun").disabled = true;
+  if (START.auto && !EST.off) {                   // the starting temperatures come from the estimate
+    $("startMsg").textContent = "waiting for the estimate…";
+    try { await estimateNow(); } catch (e) { /* start with the temperatures shown */ }
+  }
+  $("startMsg").textContent = "starting…";
+  try {
+    const { id } = await api("/api/runs", { method: "POST", body: JSON.stringify({ config: CONFIG }) });
+    $("startMsg").textContent = ""; MON_ID = id; showTab("monitor");
+  } catch (e) { $("startMsg").textContent = e.message; }
+  $("startRun").disabled = false;
+};
+
+// ---------------------------------------------------------------- colour maps
+const CMAPS = {
+  thermal: [[0, [48, 18, 59]], [.15, [70, 107, 227]], [.35, [41, 187, 236]], [.5, [49, 241, 157]],
+            [.65, [163, 253, 61]], [.8, [237, 208, 58]], [.92, [251, 128, 34]], [1, [122, 4, 3]]],
+  diverging: [[0, [33, 102, 172]], [.25, [103, 169, 207]], [.5, [247, 247, 247]], [.75, [239, 138, 98]], [1, [178, 24, 43]]],
+  ice: [[0, [24, 32, 42]], [.3, [60, 90, 130]], [.7, [150, 190, 225]], [1, [255, 255, 255]]],
+};
+function cmap(name, t) {
+  const s = CMAPS[name]; t = Math.max(0, Math.min(1, t));
+  for (let i = 1; i < s.length; i++) if (t <= s[i][0]) {
+    const [t0, c0] = s[i - 1], [t1, c1] = s[i], f = (t - t0) / (t1 - t0 || 1);
+    return c0.map((c, k) => Math.round(c + f * (c1[k] - c)));
+  }
+  return s[s.length - 1][1];
+}
+function cmapFor(field) { return field.includes("ice") ? "ice" : (field === "u" || field === "v" || field === "zonal_u") ? "diverging" : "thermal"; }
+
+// ---------------------------------------------------------------- map drawing
+function drawField(canvas, snap, meta) {
+  snap = toUnit(snap);
+  const ctx = canvas.getContext("2d");
+  const W = canvas.width, H = canvas.height, L = 52, R = 70, T = 12, B = 34;
+  ctx.fillStyle = "#171e26"; ctx.fillRect(0, 0, W, H);
+  canvas._geom = null;
+  if (!snap) { ctx.fillStyle = "#8b98a6"; ctx.font = "13px system-ui"; ctx.fillText("no data yet", W / 2 - 35, H / 2); return; }
+  const [ny, nx] = snap.shape, d = snap.data, cm = cmapFor(snap.field);
+  let lo = snap.min, hi = snap.max;
+  if (cm === "diverging") { const m = Math.max(Math.abs(lo), Math.abs(hi), 1e-9); lo = -m; hi = m; }
+  if (hi - lo < 1e-9) { hi = lo + 1; }
+  const pw = W - L - R, ph = H - T - B;
+  const zonal = snap.kind === "zonal";
+  // row boundaries: for zonal sections use sigma half-levels, else equal rows
+  let yb = Array.from({ length: ny + 1 }, (_, i) => T + ph * i / ny);
+  if (zonal && meta) {
+    const s = meta.sigma, edges = [0];
+    for (let k = 0; k < s.length - 1; k++) edges.push(0.5 * (s[k] + s[k + 1]));
+    edges.push(1);
+    yb = edges.map(e => T + ph * e);
+  }
+  const cw = pw / nx;
+  canvas._geom = { L, W, cw, yb, nx, ny, snap, zonal, meta };
+  for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) {
+    const v = d[j][i]; if (v === null) continue;
+    const c = cmap(cm, (v - lo) / (hi - lo));
+    ctx.fillStyle = `rgb(${c[0]},${c[1]},${c[2]})`;
+    ctx.fillRect(L + i * cw, yb[j], cw + 0.6, yb[j + 1] - yb[j] + 0.6);
+  }
+  ctx.strokeStyle = "#2a3540"; ctx.strokeRect(L, T, pw, ph);
+  ctx.fillStyle = "#8b98a6"; ctx.font = "11px system-ui";
+  if (zonal) {
+    for (const lat of [-60, -30, 0, 30, 60]) { const x = L + pw * (90 - lat) / 180; ctx.fillText(`${lat}°`, x - 10, H - B + 16); }
+    ctx.fillText("latitude (N → S)", L + pw / 2 - 40, H - 6);
+    for (const sg of [0.2, 0.4, 0.6, 0.8, 1.0]) ctx.fillText(sg.toFixed(1), 14, T + ph * sg + 4);
+    ctx.save(); ctx.translate(12, T + ph / 2 + 18); ctx.rotate(-Math.PI / 2); ctx.fillText("sigma", 0, 0); ctx.restore();
+  } else {
+    for (const lon of [0, 90, 180, 270, 360]) { const x = L + pw * lon / 360; ctx.fillText(`${lon}°`, x - 10, H - B + 16); }
+    ctx.fillText("longitude", L + pw / 2 - 25, H - 6);
+    for (const lat of [60, 30, 0, -30, -60]) { const y = T + ph * (90 - lat) / 180; ctx.fillText(`${lat}°`, 14, y + 4); }
+  }
+  // colour bar
+  const bx = W - R + 18, bw = 14;
+  for (let k = 0; k < ph; k++) { const c = cmap(cm, 1 - k / ph); ctx.fillStyle = `rgb(${c})`; ctx.fillRect(bx, T + k, bw, 1.5); }
+  ctx.strokeStyle = "#2a3540"; ctx.strokeRect(bx, T, bw, ph);
+  ctx.fillStyle = "#e3e8ee";
+  const fmt = (x) => Math.abs(x) >= 1000 ? x.toFixed(0) : Math.abs(x) >= 10 ? x.toFixed(1) : x.toPrecision(3);
+  ctx.fillText(fmt(hi), bx - 2, T + 10);
+  ctx.fillText(fmt(lo), bx - 2, T + ph - 2);
+  ctx.fillStyle = "#8b98a6"; ctx.fillText(snap.units, bx - 2, T + ph + 16);
+}
+
+// the value under the cursor on a field map (canvas drawn by drawField; tip: a .maptip in the same .mapbox)
+function fieldTip(canvas, tip) {
+  canvas.addEventListener("mouseleave", () => { tip.hidden = true; });
+  canvas.addEventListener("mousemove", (e) => {
+    const g = canvas._geom; if (!g) { tip.hidden = true; return; }
+    const box = canvas.getBoundingClientRect(), x = (e.clientX - box.left) * canvas.width / box.width, y = (e.clientY - box.top) * canvas.height / box.height;
+    const i = Math.floor((x - g.L) / g.cw); let j = -1;
+    for (let k = 0; k < g.ny; k++) if (y >= g.yb[k] && y < g.yb[k + 1]) { j = k; break; }
+    if (i < 0 || i >= g.nx || j < 0) { tip.hidden = true; return; }
+    const v = g.snap.data[j][i], num = (a) => Math.abs(a) >= 100 ? a.toFixed(0) : Math.abs(a) >= 10 ? a.toFixed(1) : a.toPrecision(3);
+    let where = "";
+    if (g.zonal) { const lat = g.meta ? g.meta.lat_deg[i] : 90 - (i + 0.5) * 180 / g.nx; where = `${Math.abs(lat).toFixed(1)}° ${lat >= 0 ? "N" : "S"}` + (g.meta ? `, σ = ${g.meta.sigma[j].toFixed(3)}` : ""); }
+    else {
+      const lat = g.meta && g.meta.lat_deg.length === g.ny ? g.meta.lat_deg[j] : 90 - (j + 0.5) * 180 / g.ny, lon = i * 360 / g.nx;
+      where = `${Math.abs(lat).toFixed(1)}° ${lat >= 0 ? "N" : "S"}, ${(lon > 180 ? 360 - lon : lon).toFixed(1)}° ${lon > 180 ? "W" : "E"}`;
+    }
+    tip.innerHTML = `<b>${where}</b><br>${g.snap.label}: <b>${v === null ? "–" : num(v) + " " + g.snap.units}</b>`;
+    tip.hidden = false;
+    const px = e.clientX - box.left, py = e.clientY - box.top;
+    tip.style.left = `${px + 16 + tip.offsetWidth > box.width ? px - tip.offsetWidth - 12 : px + 16}px`;
+    tip.style.top = `${Math.max(4, py + 14)}px`;
+  });
+}
+
+// ---------------------------------------------------------------- line charts
+function drawLine(canvas, xs, ys, color) { drawLines(canvas, xs, [[ys, color]]); }
+// series: [[ys, color, label], ...]; zero: draw the y = 0 line when it is in range
+function drawLines(canvas, xs, series, zero = false) {
+  const ctx = canvas.getContext("2d"), W = canvas.width, H = canvas.height, L = 54, R = 10, T = 8, B = 22;
+  ctx.fillStyle = "#171e26"; ctx.fillRect(0, 0, W, H);
+  const sets = series.map(([ys, color, label]) => [xs.map((x, i) => [x, ys[i]]).filter(p => p[1] !== null && p[1] !== undefined && isFinite(p[1])), color, label]);
+  const all = sets.flatMap(s => s[0]);
+  if (all.length < 2 || sets.every(s => s[0].length < 2)) { ctx.fillStyle = "#8b98a6"; ctx.font = "12px system-ui"; ctx.fillText("waiting for data", W / 2 - 45, H / 2); return; }
+  let x0 = Math.min(...all.map(p => p[0])), x1 = Math.max(...all.map(p => p[0])), y0 = Math.min(...all.map(p => p[1])), y1 = Math.max(...all.map(p => p[1]));
+  if (zero) { y0 = Math.min(y0, 0); y1 = Math.max(y1, 0); }
+  if (y1 - y0 < 1e-9 * (Math.abs(y1) + 1)) { y0 -= 1e-3 * (Math.abs(y0) + 1); y1 += 1e-3 * (Math.abs(y1) + 1); }
+  const pad = (y1 - y0) * 0.08; y0 -= pad; y1 += pad;
+  const X = (x) => L + (W - L - R) * (x - x0) / (x1 - x0 || 1), Y = (y) => T + (H - T - B) * (1 - (y - y0) / (y1 - y0));
+  ctx.strokeStyle = "#2a3540"; ctx.lineWidth = 1;
+  ctx.fillStyle = "#8b98a6"; ctx.font = "10px system-ui";
+  for (let k = 0; k <= 3; k++) {
+    const yv = y0 + (y1 - y0) * k / 3, y = Y(yv);
+    ctx.beginPath(); ctx.moveTo(L, y); ctx.lineTo(W - R, y); ctx.stroke();
+    ctx.fillText(Math.abs(yv) >= 1000 ? yv.toFixed(0) : yv.toPrecision(4), 4, y + 3);
+  }
+  if (zero) { ctx.strokeStyle = "#5a6672"; ctx.setLineDash([4, 3]); ctx.beginPath(); ctx.moveTo(L, Y(0)); ctx.lineTo(W - R, Y(0)); ctx.stroke(); ctx.setLineDash([]); }
+  ctx.fillStyle = "#8b98a6";
+  ctx.fillText(`${(x0 / 24).toFixed(1)} d`, L, H - 6);
+  ctx.fillText(`${(x1 / 24).toFixed(1)} d`, W - R - 40, H - 6);
+  let lx = L + 6;
+  for (const [pts, color, label] of sets) {
+    if (pts.length >= 2) {
+      ctx.strokeStyle = color; ctx.lineWidth = 1.6; ctx.beginPath();
+      pts.forEach(([x, y], i) => i ? ctx.lineTo(X(x), Y(y)) : ctx.moveTo(X(x), Y(y)));
+      ctx.stroke();
+    }
+    if (label) { ctx.fillStyle = color; ctx.fillText(label, lx, T + 10); lx += ctx.measureText(label).width + 14; }
+  }
+}
+const CHARTS = [
+  ["mean_ps", "Global-mean surface pressure (Pa)", "#4fb3c8"],
+  ["mean_surface_Ts", "Global-mean surface temperature (K)", "#e0a050"],
+  ["mean_surface_ice", "Global-mean surface ice (kg/m²)", "#a8c8f0"],
+  ["mean_T_bottom", "Global-mean lowest-level T (K)", "#e08070"],
+  ["max_wind", "Maximum wind speed (m/s)", "#9fd38a"],
+  ["speed", "Speed (model days per hour)", "#c0a0e0"],
+];
+// energy balance (W/m², global means from progress.log)
+const ENERGY_ROWS = [
+  ["Top of atmosphere", null],
+  ["  stellar in", "toa_in"], ["  reflected", "toa_out"], ["  absorbed", "toa_abs"], ["  outgoing longwave", "olr"], ["  net (into planet)", "toa_net"],
+  ["Surface", null],
+  ["  stellar absorbed", "sfc_sw"], ["  longwave down", "sfc_lw_dn"], ["  longwave up", "sfc_lw_up"], ["  sensible heat up", "sfc_sh"], ["  net (into surface)", "sfc_net"],
+];
+function drawEnergy(series) {
+  const t = series.t || [];
+  const has = (series.toa_net || []).length > 0;
+  $("monEnergy").style.display = has ? "" : "none";
+  if (!has) return;
+  const abs = (series.toa_in || []).map((v, i) => v - series.toa_out[i]);
+  drawLines($("ch-energy-toa"), t, [[abs, "#e0a050", "absorbed stellar"], [series.olr, "#e08070", "outgoing longwave"]]);
+  drawLines($("ch-energy-net"), t, [[series.toa_net, "#4fb3c8", "top of atmosphere"], [series.sfc_net, "#9fd38a", "surface"]], true);
+  const last = (k) => { const a = k === "toa_abs" ? abs : (series[k] || []); return a.length ? a[a.length - 1] : null; };
+  const bal = last("toa_net"), alb = last("toa_in") ? last("toa_out") / last("toa_in") : null;
+  $("energyTable").innerHTML = ENERGY_ROWS.map(([label, k]) => k === null
+    ? `<div style="grid-column: 1 / 3; color: var(--text); margin-top: 4px"><b>${label}</b></div>`
+    : `<div>${label.trim()}</div><div>${last(k) === null ? "–" : last(k).toFixed(2) + " W/m²"}</div>`).join("")
+    + `<div>Bond albedo</div><div>${alb === null ? "–" : alb.toFixed(3)}</div>`
+    + `<div>State</div><div>${bal === null ? "–" : Math.abs(bal) < 1 ? "near balance (|net| < 1 W/m²)" : bal > 0 ? "warming (net gain)" : "cooling (net loss)"}</div>`;
+}
+const isTempChart = (title) => title.endsWith("(K)");
+function chartTitle(title) { return isTempChart(title) && TUNIT === "C" ? title.replace("(K)", "(°C)") : title; }
+function buildCharts() {
+  $("monCharts").innerHTML = CHARTS.map(([k, t]) =>
+    `<div class="chart"><div class="t">${chartTitle(t)}</div><canvas id="ch-${k}" width="440" height="150"></canvas></div>`).join("");
+}
+
+// ---------------------------------------------------------------- field selectors
+const LAND_FIELDS = new Set(["map_soil_water", "map_soil_T_top", "map_soil_T_deep", "rate_runoff"]);
+function fillFieldSel(sel, levSel, nlev, hasSurface, hasMap = false) {
+  const cur = sel.value;
+  sel.innerHTML = Object.entries(META.fields)
+    .filter(([k]) => hasSurface || !(k.startsWith("surface_") || k.startsWith("map_")))
+    .filter(([k]) => hasMap || !(k.startsWith("static_") || LAND_FIELDS.has(k)))
+    .map(([k, f]) => `<option value="${k}">${f.label}</option>`).join("");
+  if (cur && [...sel.options].some(o => o.value === cur)) sel.value = cur;
+  const lc = levSel.value;
+  levSel.innerHTML = Array.from({ length: nlev }, (_, k) => `<option value="${k}">level ${k + 1}${k === nlev - 1 ? " (lowest)" : k === 0 ? " (top)" : ""}</option>`).join("");
+  levSel.value = lc !== "" && lc < nlev ? lc : nlev - 1;
+  levSel.style.display = META.fields[sel.value].kind === "3d" ? "" : "none";
+}
+
+// ---------------------------------------------------------------- monitor
+async function refreshRuns() { RUNS = await api("/api/runs"); fillRestart(); fillRunSel(); return RUNS; }
+// the settings of an earlier run as a starting point (the new run starts from rest)
+function fillRunSel() {
+  const sel = $("runSel"), cur = sel.value;
+  if (document.activeElement === sel) return;
+  sel.innerHTML = RUNS.map(r => `<option value="${r.id}">${r.id} (${r.state}, ${Math.round(100 * (r.progress || 0))}%)</option>`).join("");
+  if (RUNS.some(r => r.id === cur)) sel.value = cur;
+  $("loadRun").disabled = sel.disabled = !RUNS.length;
+}
+function deepMerge(base, over) {
+  const out = JSON.parse(JSON.stringify(base));
+  for (const [k, v] of Object.entries(over || {}))
+    out[k] = v && typeof v === "object" && !Array.isArray(v) && out[k] && typeof out[k] === "object" && !Array.isArray(out[k]) && !["composition", "map", "initial_profile"].includes(k)
+      ? deepMerge(out[k], v) : v;
+  return out;
+}
+$("loadRun").onclick = async () => {
+  const id = $("runSel").value; if (!id) return;
+  try {
+    const d = await api(`/api/runs/${id}`);
+    const cfg = deepMerge(META.default, d.config.config || d.config);
+    cfg.run.restart_from = null;
+    // a start that came from the estimate (one temperature for the whole ground) follows the estimate again
+    const ip = cfg.surface.initial_profile;
+    if (ip && ip.equator === ip.pole) cfg.surface.initial_profile = null;
+    fillForm(cfg);
+    $("loadRunMsg").textContent = `Settings of ${id} loaded. The new run starts from rest; to go on from where that one stopped, choose it under "Continue from run".`;
+  } catch (e) { $("loadRunMsg").textContent = e.message; }
+};
+// the runs that saved their state, for "Continue from run"
+function fillRestart() {
+  const sel = $("in-run-restart_from"); if (!sel) return;
+  const cur = CONFIG && CONFIG.run ? CONFIG.run.restart_from || "" : sel.value;
+  sel.innerHTML = `<option value="">— start from rest</option>` + RUNS.filter(r => r.checkpoint)
+    .map(r => `<option value="${r.id}">${r.name} — ${r.id.slice(0, 15)}</option>`).join("");
+  if (cur && ![...sel.options].some(o => o.value === cur)) sel.insertAdjacentHTML("beforeend", `<option value="${cur}">${cur}</option>`);
+  sel.value = cur;
+}
+function fmtSize(b) { return b >= 1e9 ? (b / 1e9).toFixed(2) + " GB" : b >= 1e6 ? (b / 1e6).toFixed(1) + " MB" : Math.max(1, Math.round(b / 1e3)) + " kB"; }
+function setDownload(a, id, size, label) {
+  a.classList.toggle("off", !id);
+  if (id) { a.href = `/api/runs/${id}/download`; a.textContent = `${label} (.zip, ${fmtSize(size || 0)})`; }
+}
+function fmtTime(s) { return s ? new Date(s * 1000).toLocaleString("en-GB") : "–"; }
+function fmtDur(s) {
+  s = Math.max(0, Math.round(s));
+  if (s < 90) return `${s} s`;
+  if (s < 5400) return `${Math.round(s / 60)} min`;
+  return `${Math.floor(s / 3600)} h ${Math.round((s % 3600) / 60)} min`;
+}
+// what a run is doing now: compiling / running with percent and the estimated end
+function phaseOf(st) { return st.state === "running" && st.phase === "compiling" ? "compiling" : st.state; }
+const STAGES = { setup: "setting up the model (maps, tables, ocean grid)",
+  startup: "compiling the start-up steps (1/2)", run: "compiling the run loop (2/2)" };
+function progressText(st) {
+  const now = Date.now() / 1000;
+  const el = st.stage_started ? ` · ${fmtDur(now - st.stage_started)} so far` : "";
+  const exp = st.compile_expect_s && st.compile_expect_s[st.stage] != null
+    ? ` (a similar run: ${fmtDur(st.compile_expect_s[st.stage])})` : "";
+  if (st.state === "queued") return "queued…";
+  if (st.state === "starting") return (st.stage === "setup" ? STAGES.setup + el : "starting") + "…";
+  if (st.state !== "running") return "";
+  const pct = `${(100 * (st.progress || 0)).toFixed(1)}%`;
+  if (st.phase === "compiling") {
+    const what = STAGES[st.stage] || "preparing the compilation";
+    return (st.progress ? `at ${pct}, the time step was halved: ` : "") + what + el + exp + "…";
+  }
+  if (st.eta_s == null) return `${pct} · estimating the end…`;
+  const end = (st.updated || now) + st.eta_s, left = end - now;
+  const at = new Date(end * 1000).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" });
+  return `${pct} · ends ≈ ${at} (${left > 0 ? fmtDur(left) + " left" : "any moment"})`;
+}
+// how long the compilation took: "compiled 15 s + 15 s" (startup + run loop), "(cache)" if loaded
+function compileText(st) {
+  const c = st.compile_s;
+  if (!c || st.phase === "compiling") return "";
+  const part = k => c[k] == null ? null : fmtDur(c[k]) + (st.cached && st.cached[k] ? " (cache)" : "");
+  const parts = ["startup", "run"].map(part).filter(x => x);
+  return parts.length ? "compiled " + parts.join(" + ") : "";
+}
+async function refreshMonitor() {
+  await refreshRuns();
+  const sel = $("monRun");
+  if (!MON_ID && RUNS.length) MON_ID = (RUNS.find(r => ["running", "starting", "queued"].includes(r.state)) || RUNS[0]).id;
+  sel.innerHTML = RUNS.map(r => `<option value="${r.id}">${r.name} — ${r.id.slice(0, 15)}</option>`).join("") || "<option>no runs</option>";
+  if (MON_ID) sel.value = MON_ID;
+  if (!MON_ID) return;
+  const det = await api(`/api/runs/${MON_ID}`);
+  const st = det.status;
+  $("monBadge").className = "badge " + st.state; $("monBadge").textContent = phaseOf(st);
+  const n = st.n_outputs || 0;
+  const frac = st.progress != null ? st.progress : n ? st.n_snapshots / n : 0;
+  $("monBar").style.width = `${100 * Math.min(1, frac)}%`;
+  const prog = progressText(st);
+  const comp = compileText(st);
+  $("monInfo").textContent = (prog ? prog + " · " : "") + `${st.n_snapshots}${n ? " / " + n : ""} outputs` + (comp ? ` · ${comp}` : "") + (st.device ? ` · ${st.device}` : "") + (st.error ? ` · ${st.error}` : "");
+  $("stopRun").disabled = !["running", "starting", "queued"].includes(st.state);
+  setDownload($("monDownload"), MON_ID, det.size_bytes, "Download");
+  const c = det.config;
+  $("monCfg").innerHTML = [["Physics", c.atmosphere.physics], ["Grid", `T${c.run.truncation} L${c.run.levels}`],
+    ["Surface pressure", `${c.atmosphere.surface_pressure} Pa`], ["Composition", Object.entries(c.atmosphere.composition).map(([g, x]) => `${g} ${x}`).join(", ")],
+    ["Condensable", c.atmosphere.condensable || "none"], ["Duration", `${c.run.duration_days} planet days`]]
+    .map(([k, v]) => `<div>${k}</div><div>${v}</div>`).join("");
+  const pr = await api(`/api/runs/${MON_ID}/progress`);
+  $("monLog").textContent = pr.log_tail.join("\n");
+  const t = pr.series.t || [];
+  for (const [k, title, color] of CHARTS) {
+    const cv = $("ch-" + k); if (!cv) continue;
+    let ys = pr.series[k] || [];
+    if (isTempChart(title) && TUNIT === "C") ys = ys.map(v => v - 273.15);
+    drawLine(cv, t, ys, color);
+  }
+  drawEnergy(pr.series);
+  if (det.meta && st.n_snapshots > 0) {
+    fillFieldSel($("monField"), $("monLevel"), det.meta.sigma.length, c.atmosphere.physics === "planet", det.surface_map);
+    try {
+      const snap = await api(`/api/runs/${MON_ID}/snapshot?index=-1&field=${$("monField").value}&level=${$("monLevel").value}`);
+      drawField($("monMap"), snap, det.meta);
+      $("monTime").textContent = `t = ${(snap.time_s / 86400).toFixed(2)} Earth days`;
+    } catch (e) { drawField($("monMap"), null); }
+  } else drawField($("monMap"), null);
+}
+$("monRun").onchange = () => { MON_ID = $("monRun").value; refreshMonitor(); };
+$("monField").onchange = $("monLevel").onchange = () => refreshMonitor();
+$("stopRun").onclick = async () => { if (MON_ID) { await api(`/api/runs/${MON_ID}/stop`, { method: "POST" }); refreshMonitor(); } };
+
+// ---------------------------------------------------------------- results
+let playTimer = null;
+async function refreshResults() {
+  await refreshRuns();
+  $("noRuns").hidden = RUNS.length > 0;
+  if (!RES_ID && RUNS.length) RES_ID = RUNS[0].id;
+  $("runTable").innerHTML = RUNS.map(r => `<tr data-id="${r.id}" class="${r.id === RES_ID ? "sel" : ""}">
+      <td>${r.name}</td><td><span class="badge ${r.state}">${phaseOf(r)}${r.state === "running" && r.phase === "running" && r.progress != null ? " " + Math.round(100 * r.progress) + "%" : ""}</span></td>
+      <td>${r.n_snapshots}</td><td class="small muted">${fmtTime(r.started || r.created)}</td></tr>`).join("");
+  $("runTable").querySelectorAll("tr").forEach(tr => tr.onclick = () => { RES_ID = tr.dataset.id; RES_DETAIL = null; refreshResults(); });
+  if (!RES_ID) { drawField($("resMap"), null); return; }
+  if (!RES_DETAIL || RES_DETAIL.status.id !== RES_ID) RES_DETAIL = await api(`/api/runs/${RES_ID}`);
+  const st = RUNS.find(r => r.id === RES_ID);
+  setDownload($("resDownload"), RES_ID, RES_DETAIL.size_bytes, "Download selected");
+  const slider = $("resSlider"); const atEnd = +slider.value >= +slider.max;
+  slider.max = Math.max(0, st.n_snapshots - 1);
+  if (atEnd || +slider.value > +slider.max) slider.value = slider.max;
+  if (RES_DETAIL.meta) fillFieldSel($("resField"), $("resLevel"), RES_DETAIL.meta.sigma.length,
+                                    RES_DETAIL.config.atmosphere.physics === "planet",
+                                    RES_DETAIL.surface_map);
+  await drawResult();
+}
+async function drawResult() {
+  if (!RES_ID || !RES_DETAIL || !RES_DETAIL.meta) { drawField($("resMap"), null); return; }
+  try {
+    const snap = await api(`/api/runs/${RES_ID}/snapshot?index=${$("resSlider").value}&field=${$("resField").value}&level=${$("resLevel").value}`);
+    drawField($("resMap"), snap, RES_DETAIL.meta);
+    $("resTime").textContent = `output ${snap.index + 1} / ${snap.count} · t = ${(snap.time_s / 86400).toFixed(2)} Earth days`;
+  } catch (e) { drawField($("resMap"), null); $("resTime").textContent = e.message; }
+  flowLoad();
+}
+$("resSlider").oninput = drawResult;
+$("resField").onchange = () => { $("resLevel").style.display = META.fields[$("resField").value].kind === "3d" ? "" : "none"; drawResult(); };
+$("resLevel").onchange = drawResult;
+$("resPlay").onclick = () => {
+  if (playTimer) { clearInterval(playTimer); playTimer = null; $("resPlay").textContent = "Play"; return; }
+  $("resPlay").textContent = "Pause";
+  playTimer = setInterval(async () => {
+    const s = $("resSlider"); s.value = +s.value >= +s.max ? 0 : +s.value + 1; await drawResult();
+  }, 300);
+};
+
+// ---------------------------------------------------------------- flow animation
+// Particles carried by the wind (two levels) and by the ocean currents (its layers), over a
+// map of a chosen field. Equirectangular; a tidally locked planet is centred on its substellar
+// point. Data: /api/runs/<id>/flow (velocities) and /snapshot (the background field).
+const FLOW_LAYERS = {
+  wind0: { label: "wind near the surface", color: [255, 255, 255], group: "wind", k: 0, n: 2600 },
+  wind1: { label: "wind aloft", color: [220, 150, 255], group: "wind", k: 1, n: 2600 },
+  oc0: { label: "ocean, top layer", color: [255, 176, 74], group: "ocean", k: 0, n: 3200 },
+  oc1: { label: "ocean, lower layer", color: [79, 209, 255], group: "ocean", k: 1, n: 3200 },
+};
+const FLOW_BG = ["surface_Ts", "surface_sea_ice", "surface_sst", "map_cloud_total", "map_pwat", "rate_precip",
+                 "map_olr", "static_orography"];
+const FLOW = { on: { wind0: true, wind1: false, oc0: true, oc1: true }, data: null, bg: null, ice: null, key: "",
+               parts: {}, paused: false, W: 0, H: 0, busy: false, view: "map", rot: { lon: 0, lat: 0 }, fast: false,
+               relief: false, terrain: null, bgGrid: null };
+try { FLOW.relief = localStorage.getItem("exogcm.relief") === "1"; } catch (e) { /* no storage */ }
+try { Object.assign(FLOW.on, JSON.parse(localStorage.getItem("exogcm.flow") || "{}")); } catch (e) { /* no storage */ }
+
+function flowGrid(lat, lon0, nlon) {          // a lat-lon grid: fractional row / column of a point
+  const n = lat.length, asc = lat[n - 1] > lat[0];
+  return { n, nlon, row(la) {
+    if (asc ? la <= lat[0] : la >= lat[0]) return 0;
+    if (asc ? la >= lat[n - 1] : la <= lat[n - 1]) return n - 1;
+    let a = 0, b = n - 1;
+    while (b - a > 1) { const m = (a + b) >> 1; if (asc ? lat[m] <= la : lat[m] >= la) a = m; else b = m; }
+    return a + (la - lat[a]) / (lat[b] - lat[a]);
+  }, col(lo) { return (((lo - lon0) % 360) + 360) % 360 / (360 / nlon); } };
+}
+function flowSample(g, f, la, lo) {            // bilinear, periodic in longitude; f: rows of arrays
+  const r = g.row(la), c = g.col(lo), j = Math.min(g.n - 2, Math.floor(r)), i = Math.floor(c) % g.nlon;
+  const tj = r - j, ti = c - Math.floor(c), i1 = (i + 1) % g.nlon;
+  const a = f[j][i], b = f[j][i1], d = f[j + 1][i], e = f[j + 1][i1];
+  return (a * (1 - ti) + b * ti) * (1 - tj) + (d * (1 - ti) + e * ti) * tj;
+}
+function flowNearest(g, f, la, lo) {
+  return f[Math.max(0, Math.min(g.n - 1, Math.round(g.row(la))))][Math.round(g.col(lo)) % g.nlon];
+}
+function flowShade(t) {                        // 1 +- 0.45: slopes facing north-west are lit
+  const ny = t.shape[0], nx = t.shape[1], z = t.data, s = new Float32Array(ny * nx);
+  let sum = 0;
+  for (let j = 0; j < ny; j++) {
+    const c = Math.max(0.2, Math.cos(t.lat[j] * Math.PI / 180)), up = z[Math.max(0, j - 1)], dn = z[Math.min(ny - 1, j + 1)];
+    for (let i = 0; i < nx; i++) {
+      const v = (z[j][(i + 1) % nx] - z[j][(i + nx - 1) % nx]) / c + (dn[i] - up[i]);   // rising to the east and to the south
+      s[j * nx + i] = v; sum += v * v;
+    }
+  }
+  const k = 0.45 / (2.2 * Math.sqrt(sum / s.length) + 1e-9);
+  for (let q = 0; q < s.length; q++) s[q] = 1 + Math.max(-0.45, Math.min(0.45, k * s[q]));
+  return s;
+}
+function flowRelief(la, lo) {                  // brightness factor of the terrain at a point
+  const t = FLOW.terrain, ny = t.shape[0], nx = t.shape[1];
+  const j = Math.max(0, Math.min(ny - 1, Math.floor((90 - la) / 180 * ny)));
+  const i = Math.floor((((lo - t.lon0) % 360) + 360) % 360 / 360 * nx + 0.5) % nx;
+  return t.shade[j * nx + i];
+}
+function flowHas(name) {
+  const d = FLOW.data; if (!d) return false;
+  const L = FLOW_LAYERS[name];
+  return L.group === "wind" ? true : !!(d.ocean && d.ocean.u.length > L.k);
+}
+function flowFillBg() {                        // every map of the run with data; 3-D fields at two levels
+  const sel = $("flowBg"), cur = sel.value, have = (RES_DETAIL && RES_DETAIL.fields) || FLOW_BG;
+  const opts = [];
+  for (const f of have) {
+    const m = META.fields[f]; if (!m || m.kind === "zonal") continue;
+    if (m.kind === "3d") { opts.push([`${f}@low`, `${m.label}, lowest level`]); opts.push([`${f}@high`, `${m.label}, aloft`]); }
+    else opts.push([f, m.label]);
+  }
+  if (RES_DETAIL && RES_DETAIL.terrain) opts.push(["terrain", "Surface height: the real terrain of the map"]);
+  sel.innerHTML = opts.map(([v, l]) => `<option value="${v}">${l}</option>`).join("");
+  sel.value = opts.some(([v]) => v === cur) ? cur : (opts.some(([v]) => v === "surface_Ts") ? "surface_Ts" : (opts[0] || [""])[0]);
+  FLOW.bgRun = RES_ID;
+}
+function flowSeed(name) {                      // a new particle at a random place (area-uniform)
+  const d = FLOW.data, L = FLOW_LAYERS[name];
+  for (let t = 0; t < 30; t++) {
+    let la, lo;
+    if (FLOW.view === "map") { la = Math.asin(2 * Math.random() - 1) * 180 / Math.PI; lo = d.center_lon - 180 + 360 * Math.random(); }
+    else {                                     // uniform on the visible disc
+      const r = Math.sqrt(Math.random()) * 0.999, a = 2 * Math.PI * Math.random();
+      [la, lo] = flowInvGlobe(r * Math.cos(a), r * Math.sin(a));
+    }
+    if (L.group === "ocean") {
+      const o = d.ocean; if (Math.abs(la) > Math.abs(o.lat[0])) continue;
+      if (!flowNearest(FLOW.og, o.sea, la, lo)) continue;
+    }
+    return { la, lo, age: 0, life: 50 + 110 * Math.random() };
+  }
+  return { la: 0, lo: d.center_lon, age: 0, life: 1 };
+}
+function flowTypical(src) {                    // 90th percentile of the speed over the layers of a group [m/s]
+  const sp = [];
+  for (let k = 0; k < src.u.length; k++) for (let j = 0; j < src.u[k].length; j += 2) for (let i = 0; i < src.u[k][j].length; i += 2) {
+    const v = Math.hypot(src.u[k][j][i], src.v[k][j][i]); if (v > 0) sp.push(v);
+  }
+  sp.sort((a, b) => a - b);
+  return sp.length ? Math.max(sp[Math.floor(0.9 * (sp.length - 1))], 1e-6) : 1;
+}
+// model seconds a frame stands for: the typical speed of the group moves about 0.9 degrees of arc per frame at
+// tempo 5, whatever its size (winds of 10 m/s and currents of 10 cm/s both show); the legend gives the scale
+const flowDt = (group) => +$("flowTempo").value / 5 * 0.9 * Math.PI / 180 * FLOW.data.radius / FLOW.typical[group];
+const flowNice = (v) => [0.01, 0.02, 0.05, 0.1, 0.2, 0.5, 1, 2, 5, 10, 20, 50, 100].reduce((a, b) => Math.abs(Math.log(b / v)) < Math.abs(Math.log(a / v)) ? b : a);
+function flowReset() {
+  const share = FLOW.view === "map" ? 1 : 0.6;                 // half a sphere on a smaller disc
+  for (const name in FLOW_LAYERS) FLOW.parts[name] = flowHas(name) ? Array.from({ length: Math.round(FLOW_LAYERS[name].n * share) }, () => {
+    const p = flowSeed(name); p.age = Math.random() * p.life; return p; }) : [];
+  const c = $("flowParts"); c.getContext("2d").clearRect(0, 0, c.width, c.height);
+}
+function flowSize() {
+  const w = $("flowWrap"), dpr = Math.min(2, window.devicePixelRatio || 1);
+  const W = Math.max(300, Math.round(w.clientWidth * dpr)), H = Math.round(W / 2);
+  if (W === FLOW.W) return false;
+  FLOW.W = W; FLOW.H = H; FLOW.dpr = dpr;
+  for (const id of ["flowBack", "flowParts"]) { $(id).width = W; $(id).height = H; }
+  return true;
+}
+const flowX = (lo) => (((lo - (FLOW.data.center_lon - 180)) % 360) + 360) % 360 / 360 * FLOW.W;
+const flowY = (la) => (90 - la) / 180 * FLOW.H;
+// the globe view: orthographic, looking at the point FLOW.rot (lon, lat), which dragging moves
+const flowRg = () => 0.47 * FLOW.H;
+function flowProj(la, lo) {                    // screen position of a point, or null if it is not in view
+  if (FLOW.view === "map") return [flowX(lo), flowY(la)];
+  const R = Math.PI / 180, f = la * R, l = (lo - FLOW.rot.lon) * R, f0 = FLOW.rot.lat * R;
+  const cf = Math.cos(f), sf = Math.sin(f), c0 = Math.cos(f0), s0 = Math.sin(f0), cl = Math.cos(l);
+  if (s0 * sf + c0 * cf * cl <= 0) return null;
+  return [FLOW.W / 2 + flowRg() * cf * Math.sin(l), FLOW.H / 2 - flowRg() * (c0 * sf - s0 * cf * cl)];
+}
+function flowInvGlobe(X, Y) {                  // unit-disc coordinates (right, up) -> [lat, lon], or null outside
+  const r2 = X * X + Y * Y; if (r2 >= 1) return null;
+  const R = Math.PI / 180, f0 = FLOW.rot.lat * R, c0 = Math.cos(f0), s0 = Math.sin(f0), z = Math.sqrt(1 - r2);
+  return [Math.asin(Math.max(-1, Math.min(1, z * s0 + Y * c0))) / R, FLOW.rot.lon + Math.atan2(X, z * c0 - Y * s0) / R, z];
+}
+function flowInv(x, y) {                       // canvas pixel -> [lat, lon], or null
+  if (FLOW.view === "map") return x < 0 || x > FLOW.W || y < 0 || y > FLOW.H ? null
+    : [90 - y / FLOW.H * 180, FLOW.data.center_lon - 180 + x / FLOW.W * 360];
+  return flowInvGlobe((x - FLOW.W / 2) / flowRg(), (FLOW.H / 2 - y) / flowRg());
+}
+function flowDrawBack() {
+  const cv = $("flowBack"), ctx = cv.getContext("2d"), W = FLOW.W, H = FLOW.H, d = FLOW.data;
+  ctx.fillStyle = "#0b0f14"; ctx.fillRect(0, 0, W, H);
+  if (!d) return;
+  const snap = FLOW.bg, left = d.center_lon - 180, globe = FLOW.view !== "map", dpr = FLOW.dpr;
+  const g = FLOW.bgGrid || flowGrid(d.wind.lat, d.wind.lon0, d.wind.nlon);
+  const relief = FLOW.relief && FLOW.terrain && FLOW.terrain.shade ? flowRelief : null;
+  if (snap) {                                  // the field, smooth (bilinear), dimmed so the streaks stand out
+    const f = snap.data, cm = cmapFor(snap.field);
+    let lo = snap.min, hi = snap.max;
+    if (cm === "diverging") { const m = Math.max(Math.abs(lo), Math.abs(hi), 1e-9); lo = -m; hi = m; }
+    if (hi - lo < 1e-9) hi = lo + 1;
+    const lut = Array.from({ length: 256 }, (_, k) => cmap(cm, k / 255));
+    const div = FLOW.fast ? 5 : 2;             // coarse while the globe is being dragged
+    const w = Math.round(W / div), h = Math.round(H / div), img = ctx.createImageData(w, h);
+    const dim = Object.keys(FLOW_LAYERS).some(n => FLOW.on[n] && flowHas(n)) ? 0.5 : 0.92;   // dimmer under the streaks
+    const put = (q, v, shade) => {
+      if (v === null || Number.isNaN(v)) { img.data[q] = 30 * shade; img.data[q + 1] = 34 * shade; img.data[q + 2] = 40 * shade; img.data[q + 3] = 255; return; }
+      const c = lut[Math.max(0, Math.min(255, Math.round(255 * (v - lo) / (hi - lo))))];
+      img.data[q] = (c[0] * dim + 8) * shade; img.data[q + 1] = (c[1] * dim + 10) * shade; img.data[q + 2] = (c[2] * dim + 14) * shade; img.data[q + 3] = 255;
+    };
+    if (!globe) {
+      const ci = new Int32Array(w), ci1 = new Int32Array(w), ct = new Float64Array(w);
+      for (let x = 0; x < w; x++) { const c = g.col(left + (x + 0.5) / w * 360), i = Math.floor(c) % g.nlon; ci[x] = i; ci1[x] = (i + 1) % g.nlon; ct[x] = c - Math.floor(c); }
+      for (let y = 0, q = 0; y < h; y++) {
+        const la = 90 - (y + 0.5) / h * 180;
+        const r = g.row(la), j = Math.min(g.n - 2, Math.floor(r)), tj = r - j, r0 = f[j], r1 = f[j + 1];
+        for (let x = 0; x < w; x++, q += 4) {
+          const a0 = r0[ci[x]], b0 = r0[ci1[x]], a1 = r1[ci[x]], b1 = r1[ci1[x]], ti = ct[x];
+          const sh = relief ? relief(la, left + (x + 0.5) / w * 360) : 1;
+          if (a0 === null || b0 === null || a1 === null || b1 === null) put(q, (tj < 0.5 ? r0 : r1)[ti < 0.5 ? ci[x] : ci1[x]], sh);
+          else put(q, (a0 * (1 - ti) + b0 * ti) * (1 - tj) + (a1 * (1 - ti) + b1 * ti) * tj, sh);
+        }
+      }
+    } else {                                   // every pixel of the disc back to latitude and longitude
+      const filled = f.map(r => r.map(v => v === null ? NaN : v)), rg = flowRg() / div;
+      for (let y = 0, q = 0; y < h; y++) for (let x = 0; x < w; x++, q += 4) {
+        const p = flowInvGlobe((x + 0.5 - w / 2) / rg, (h / 2 - y - 0.5) / rg);
+        if (!p) { img.data[q] = 11; img.data[q + 1] = 15; img.data[q + 2] = 20; img.data[q + 3] = 255; continue; }
+        let v = flowSample(g, filled, p[0], p[1]);
+        if (Number.isNaN(v)) v = flowNearest(g, filled, p[0], p[1]);
+        put(q, v, (0.45 + 0.55 * Math.sqrt(p[2])) * (relief ? relief(p[0], p[1]) : 1));   // darker towards the limb: a sphere
+      }
+    }
+    const tmp = document.createElement("canvas"); tmp.width = w; tmp.height = h; tmp.getContext("2d").putImageData(img, 0, 0);
+    ctx.imageSmoothingEnabled = true; ctx.drawImage(tmp, 0, 0, W, H);
+  }
+  const seg = (la0, lo0, la1, lo1) => {        // a short line between two points, if both are in view
+    const a = flowProj(la0, lo0), b = flowProj(la1, lo1);
+    if (a && b && Math.abs(a[0] - b[0]) < W / 2) { ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); }
+  };
+  // cell-edge lines of a mask on the model grid (coasts, the sea-ice edge)
+  const edges = (mask, style, width) => {
+    const lat = d.wind.lat, n = lat.length, nl = d.wind.nlon, dl = 360 / nl;
+    const eb = [90]; for (let j = 0; j < n - 1; j++) eb.push(0.5 * (lat[j] + lat[j + 1])); eb.push(-90);
+    ctx.strokeStyle = style; ctx.lineWidth = width * dpr; ctx.beginPath();
+    for (let j = 0; j < n; j++) for (let i = 0; i < nl; i++) {
+      const a = mask[j][i], lw = d.wind.lon0 + (i - 0.5) * dl, le = lw + dl;
+      if (a !== mask[j][(i + 1) % nl]) seg(eb[j], le, eb[j + 1], le);
+      if (j < n - 1 && a !== mask[j + 1][i]) { seg(eb[j + 1], lw, eb[j + 1], lw + dl / 2); seg(eb[j + 1], lw + dl / 2, eb[j + 1], le); }
+    }
+    ctx.stroke();
+  };
+  if (d.land) edges(d.land, "rgba(10,12,16,0.95)", 1.3);
+  if (FLOW.ice) edges(FLOW.ice.data.map(r => r.map(v => v !== null && v >= FLOW.edge ? 1 : 0)), "rgba(255,255,255,0.85)", 1.1);
+  // graticule every 30 degrees
+  ctx.strokeStyle = "rgba(255,255,255,0.09)"; ctx.lineWidth = 1; ctx.beginPath();
+  if (!globe) {
+    for (let k = 1; k < 12; k++) { ctx.moveTo(k * W / 12, 0); ctx.lineTo(k * W / 12, H); }
+    for (let k = 1; k < 6; k++) { ctx.moveTo(0, k * H / 6); ctx.lineTo(W, k * H / 6); }
+  } else {
+    for (let lo = 0; lo < 360; lo += 30) for (let la = -90; la < 90; la += 5) seg(la, lo, la + 5, lo);
+    for (let la = -60; la <= 60; la += 30) for (let lo = 0; lo < 360; lo += 5) seg(la, lo, la, lo + 5);
+  }
+  ctx.stroke();
+  ctx.fillStyle = "rgba(230,235,240,0.6)"; ctx.font = `${11 * dpr}px system-ui`;
+  if (!globe) {
+    for (const dl of [-90, 0, 90]) {
+      const lon = (((d.center_lon + dl) % 360) + 360) % 360;
+      const txt = d.tidally_locked ? (dl === 0 ? "substellar" : dl < 0 ? "90° W of it" : "90° E of it") : `${lon > 180 ? 360 - lon + "° W" : lon + "° E"}`;
+      ctx.fillText(txt, (dl + 180) / 360 * W + 4 * dpr, H - 6 * dpr);
+    }
+    for (const la of [60, 30, 0, -30, -60]) ctx.fillText(`${la}°`, 4 * dpr, flowY(la) - 3 * dpr);
+  } else {
+    ctx.strokeStyle = "rgba(255,255,255,0.25)"; ctx.lineWidth = 1.2 * dpr; ctx.beginPath(); ctx.arc(W / 2, H / 2, flowRg(), 0, 7); ctx.stroke();
+    ctx.fillText("drag to turn the globe", 8 * dpr, H - 8 * dpr);
+  }
+  if (d.tidally_locked) {                      // the star overhead, and the terminator (90° from it)
+    const sun = flowProj(0, d.center_lon), r = 7 * dpr;
+    ctx.strokeStyle = "rgba(255,225,120,0.95)"; ctx.fillStyle = "rgba(255,225,120,0.95)"; ctx.lineWidth = 1.5 * dpr;
+    if (sun) {
+      const [x, y] = sun;
+      ctx.beginPath(); ctx.arc(x, y, r * 0.55, 0, 7); ctx.fill();
+      ctx.beginPath(); for (let k = 0; k < 8; k++) { const a = k * Math.PI / 4; ctx.moveTo(x + Math.cos(a) * r, y + Math.sin(a) * r); ctx.lineTo(x + Math.cos(a) * r * 1.6, y + Math.sin(a) * r * 1.6); } ctx.stroke();
+    }
+    if (!globe) {
+      ctx.setLineDash([6 * dpr, 6 * dpr]); ctx.strokeStyle = "rgba(255,225,120,0.45)";
+      ctx.beginPath(); ctx.moveTo(W / 4, 0); ctx.lineTo(W / 4, H); ctx.moveTo(3 * W / 4, 0); ctx.lineTo(3 * W / 4, H); ctx.stroke(); ctx.setLineDash([]);
+      ctx.fillStyle = "rgba(255,225,120,0.7)"; ctx.fillText("day", W / 2 + 14 * dpr, H / 2 + 4 * dpr);
+      ctx.fillText("night", 6 * dpr + W * 0.02, H / 2 + 4 * dpr); ctx.fillText("night", W * 0.9, H / 2 + 4 * dpr);
+    }
+  }
+}
+function flowLegend() {
+  const d = FLOW.data; if (!d) { $("flowLegend").innerHTML = ""; return; }
+  const cw = $("flowWrap").clientWidth, perRad = FLOW.view === "map" ? cw / (2 * Math.PI) : 0.47 * cw / 2;
+  const px = (v, dt) => v * dt / d.radius * perRad;                                            // screen px per frame
+  const items = Object.entries(FLOW_LAYERS).filter(([n]) => flowHas(n) && FLOW.on[n]).map(([n, L]) => {
+    const extra = L.group === "wind" ? ` (σ = ${d.wind.sigma[L.k].toFixed(2)})` : "";
+    return `<span><i style="background: rgb(${L.color})"></i>${L.label}${extra}</span>`; });
+  const sc = [], speed = (v) => v >= 1 ? `${v} m/s` : `${Math.round(v * 100)} cm/s`;
+  const scale = (group, what) => { const ref = flowNice(FLOW.typical[group]); sc.push(`${what}: ${speed(ref)} moves ${px(ref, flowDt(group)).toFixed(1)} px per frame`); };
+  if (FLOW.on.wind0 || FLOW.on.wind1) scale("wind", "wind");
+  if ((FLOW.on.oc0 || FLOW.on.oc1) && d.ocean) scale("ocean", "ocean");
+  let bar = "";
+  if (FLOW.bg) {
+    const s = FLOW.bg, cm = cmapFor(s.field);
+    let lo = s.min, hi = s.max; if (cm === "diverging") { const m = Math.max(Math.abs(lo), Math.abs(hi)); lo = -m; hi = m; }
+    const dim = Object.keys(FLOW_LAYERS).some(n => FLOW.on[n] && flowHas(n)) ? 0.5 : 0.92;
+    const stops = Array.from({ length: 9 }, (_, k) => { const c = cmap(cm, k / 8); return `rgb(${c.map(v => Math.round(v * dim + 10))})`; });
+    const f = (x) => Math.abs(x) >= 100 ? x.toFixed(0) : Math.abs(x) >= 10 ? x.toFixed(1) : x.toPrecision(2);
+    bar = `<span>${s.label}: ${f(lo)}<span class="bar" style="background: linear-gradient(90deg, ${stops})"></span>${f(hi)} ${s.units}</span>`;
+  }
+  const marks = (d.land ? "<span><i style='background:#0a0c10; outline: 1px solid #555'></i>coast</span>" : "")
+    + (FLOW.ice ? `<span><i style='background:#fff'></i>${FLOW.edgeLabel}</span>` : "");
+  $("flowLegend").innerHTML = items.join("") + marks + bar + (sc.length ? `<span class="muted">${sc.join(" · ")}</span>` : "");
+}
+function flowFrame() {
+  requestAnimationFrame(flowFrame);
+  const d = FLOW.data;
+  if (!d || FLOW.paused || !$("results").classList.contains("active") || document.hidden) return;
+  if (flowSize()) { flowDrawBack(); flowReset(); flowLegend(); }
+  const ctx = $("flowParts").getContext("2d"), W = FLOW.W, H = FLOW.H;
+  ctx.globalCompositeOperation = "destination-out"; ctx.fillStyle = "rgba(0,0,0,0.055)"; ctx.fillRect(0, 0, W, H);
+  ctx.globalCompositeOperation = "source-over"; ctx.lineWidth = 1.15 * FLOW.dpr; ctx.lineCap = "round";
+  const deg = 180 / Math.PI;
+  for (const name in FLOW_LAYERS) {
+    if (!FLOW.on[name] || !flowHas(name)) continue;
+    const L = FLOW_LAYERS[name], ocean = L.group === "ocean";
+    const g = ocean ? FLOW.og : FLOW.wg, src = ocean ? d.ocean : d.wind, U = src.u[L.k], V = src.v[L.k];
+    const dt = flowDt(L.group), latMax = ocean ? Math.abs(src.lat[0]) : 89;
+    const P = FLOW.parts[name];
+    ctx.strokeStyle = `rgba(${L.color},0.85)`; ctx.beginPath();
+    for (let q = 0; q < P.length; q++) {
+      const p = P[q];
+      const u = flowSample(g, U, p.la, p.lo), v = flowSample(g, V, p.la, p.lo);
+      const la = p.la + v * dt / d.radius * deg;
+      const lo = p.lo + u * dt / (d.radius * Math.max(0.05, Math.cos(p.la / deg))) * deg;
+      const still = u * u + v * v < 1e-6 * FLOW.typical[L.group] ** 2;
+      if (++p.age > p.life || still || Math.abs(la) > latMax || (ocean && !flowNearest(g, src.sea, la, lo))) { P[q] = flowSeed(name); continue; }
+      const a = flowProj(p.la, p.lo), b = flowProj(la, lo);
+      if (!b && FLOW.view !== "map") { P[q] = flowSeed(name); continue; }      // left the visible half
+      if (a && b && Math.abs(b[0] - a[0]) < W / 2) { ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); }
+      p.la = la; p.lo = lo;
+    }
+    ctx.stroke();
+  }
+}
+async function flowLoad() {
+  if (!RES_ID || !RES_DETAIL || !RES_DETAIL.meta || FLOW.busy) return;
+  if (FLOW.bgRun !== RES_ID || !$("flowBg").options.length) flowFillBg();
+  const idx = $("resSlider").value, avg = $("flowAvg").value, bgf = $("flowBg").value || "surface_Ts";
+  const key = `${RES_ID}|${idx}|${avg}|${bgf}|${TUNIT}|${FLOW.relief}`;
+  if (key === FLOW.key) return;
+  FLOW.busy = true;
+  try {
+    const run = RES_ID, same = FLOW.data && FLOW.run === run;
+    const d = await api(`/api/runs/${run}/flow?index=${idx}&average=${avg}`);
+    const get = async (f) => {                  // "T@low" / "T@high": a 3-D field at the lowest level / aloft
+      const [name, lev] = f.split("@"), level = lev === "high" ? d.wind.levels[1] : d.wind.levels[0];
+      try {
+        const snap = toUnit(await api(`/api/runs/${run}/snapshot?index=${idx}&field=${name}` + (lev ? `&level=${level}` : "")));
+        if (lev) snap.label += lev === "high" ? `, σ = ${d.wind.sigma[1].toFixed(2)}` : ", lowest level";
+        return snap;
+      } catch (e) { return null; }
+    };
+    if ((bgf === "terrain" || FLOW.relief) && (!FLOW.terrain || FLOW.terrain.run !== run)) {
+      try { const t = await api(`/api/runs/${run}/terrain`); t.run = run; t.shade = flowShade(t); FLOW.terrain = t; }
+      catch (e) { FLOW.terrain = { run, missing: e.message }; }
+    }
+    const real = bgf === "terrain" && FLOW.terrain && !FLOW.terrain.missing;
+    const bg = real ? FLOW.terrain : await get(bgf === "terrain" ? "static_orography" : bgf);
+    // the white line: the edge of the sea ice (0.1 m), or of the frost of the condensing gas (1 kg/m2)
+    const has = (f) => !RES_DETAIL.fields || RES_DETAIL.fields.includes(f);
+    let ice = has("surface_sea_ice") ? await get("surface_sea_ice") : null, edge = 0.1, edgeLabel = "sea-ice edge (0.1 m)";
+    if (!(ice && ice.max >= edge) && has("surface_ice")) { ice = await get("surface_ice"); edge = 1.0; edgeLabel = "frost edge (1 kg/m²)"; }
+    FLOW.edge = edge; FLOW.edgeLabel = edgeLabel;
+    FLOW.bgGrid = bg && bg.lat ? flowGrid(bg.lat, bg.lon0, bg.nlon) : null;
+    FLOW.data = d; FLOW.bg = bg; FLOW.ice = ice && ice.max >= edge ? ice : null; FLOW.key = key; FLOW.run = run;
+    FLOW.wg = flowGrid(d.wind.lat, d.wind.lon0, d.wind.nlon);
+    FLOW.og = d.ocean ? flowGrid(d.ocean.lat, d.ocean.lon0, d.ocean.nlon) : null;
+    FLOW.typical = { wind: flowTypical(d.wind), ocean: d.ocean ? flowTypical(d.ocean) : 1 };
+    document.querySelectorAll("[data-flow]").forEach(b => { b.disabled = !flowHas(b.dataset.flow); b.classList.toggle("on", FLOW.on[b.dataset.flow] && flowHas(b.dataset.flow)); });
+    $("flowViewDay").textContent = d.tidally_locked ? "Day side" : "0°";
+    $("flowViewNight").textContent = d.tidally_locked ? "Night side" : "180°";
+    if (!same) FLOW.rot = { lon: d.center_lon, lat: 15 };
+    flowSize(); flowDrawBack(); flowLegend();
+    if (!same) flowReset();
+    const noMap = (bgf === "terrain" || FLOW.relief) && FLOW.terrain && FLOW.terrain.missing ? ` · no real terrain: ${FLOW.terrain.missing}` : "";
+    $("flowTime").textContent = `output ${d.index + 1} / ${d.count} · t = ${(d.time_s / 86400).toFixed(1)} Earth days` + (d.averaged > 1 ? ` · mean of ${d.averaged}` : "") + noMap;
+    $("flowRelief").classList.toggle("on", FLOW.relief);
+  } catch (e) { $("flowTime").textContent = e.message; }
+  FLOW.busy = false;
+}
+$("flowBg").innerHTML = FLOW_BG.map(f => `<option value="${f}">${f}</option>`).join("");
+document.querySelectorAll("[data-flow]").forEach(b => b.onclick = () => {
+  const n = b.dataset.flow; FLOW.on[n] = !FLOW.on[n]; b.classList.toggle("on", FLOW.on[n]);
+  try { localStorage.setItem("exogcm.flow", JSON.stringify(FLOW.on)); } catch (e) { /* no storage */ }
+  if (FLOW.data) flowDrawBack();
+  flowLegend();
+});
+function flowSetView(view, face) {              // face: degrees from the reference longitude to look at
+  FLOW.view = view;
+  if (face !== undefined && FLOW.data) FLOW.rot = { lon: FLOW.data.center_lon + face, lat: 0 };
+  document.querySelectorAll("[data-view]").forEach(x => x.classList.toggle("on", x.dataset.view === view));
+  $("flowWrap").classList.toggle("globe", view === "globe");
+  $("flowTip").hidden = true;
+  if (FLOW.data) { flowDrawBack(); flowReset(); flowLegend(); }
+}
+document.querySelectorAll("[data-view]").forEach(b => b.onclick = () => flowSetView(b.dataset.view));
+document.querySelectorAll("[data-face]").forEach(b => b.onclick = () => flowSetView("globe", +b.dataset.face));
+{                                              // drag the globe; point at the map to read the values
+  const wrap = $("flowWrap"), tip = $("flowTip");
+  let drag = null;
+  const compass = (u, v) => "↑↗→↘↓↙←↖"[Math.round(Math.atan2(u, v) / (Math.PI / 4) + 8) % 8];
+  const speed = (v) => v >= 1 ? `${v.toFixed(1)} m/s` : `${(100 * v).toFixed(1)} cm/s`;
+  wrap.addEventListener("pointerdown", (e) => {
+    if (FLOW.view !== "globe" || !FLOW.data) return;
+    drag = { x: e.clientX, y: e.clientY, lon: FLOW.rot.lon, lat: FLOW.rot.lat };
+    wrap.setPointerCapture(e.pointerId); wrap.classList.add("dragging"); tip.hidden = true;
+  });
+  const drop = () => { if (!drag) return; drag = null; FLOW.fast = false; wrap.classList.remove("dragging"); flowDrawBack(); };
+  wrap.addEventListener("pointerup", drop); wrap.addEventListener("pointercancel", drop);
+  wrap.addEventListener("pointerleave", () => { tip.hidden = true; });
+  wrap.addEventListener("pointermove", (e) => {
+    const d = FLOW.data; if (!d) return;
+    const box = wrap.getBoundingClientRect();
+    if (drag) {                                // the point under the cursor follows it
+      const k = 180 / Math.PI / (flowRg() * box.width / FLOW.W);
+      FLOW.rot.lon = drag.lon - (e.clientX - drag.x) * k;
+      FLOW.rot.lat = Math.max(-89, Math.min(89, drag.lat + (e.clientY - drag.y) * k));
+      FLOW.fast = true; flowDrawBack();
+      const c = $("flowParts"); c.getContext("2d").clearRect(0, 0, c.width, c.height);
+      return;
+    }
+    const p = flowInv((e.clientX - box.left) * FLOW.W / box.width, (e.clientY - box.top) * FLOW.H / box.height);
+    if (!p) { tip.hidden = true; return; }
+    const [la, lo] = p, R = Math.PI / 180, rows = [];
+    const dl = ((lo - d.center_lon + 540) % 360) - 180, ns = `${Math.abs(la).toFixed(1)}° ${la >= 0 ? "N" : "S"}`;
+    if (d.tidally_locked) {
+      const ang = Math.acos(Math.cos(la * R) * Math.cos(dl * R)) / R;
+      rows.push(`<b>${ns}, ${Math.abs(dl).toFixed(1)}° ${dl >= 0 ? "E" : "W"} of the substellar point</b>`);
+      rows.push(`${ang.toFixed(0)}° from it (${ang < 90 ? "day" : "night"} side)`);
+    } else {
+      const l = ((lo % 360) + 360) % 360;
+      rows.push(`<b>${ns}, ${(l > 180 ? 360 - l : l).toFixed(1)}° ${l > 180 ? "W" : "E"}</b>`);
+    }
+    const num = (x) => Math.abs(x) >= 100 ? x.toFixed(0) : Math.abs(x) >= 10 ? x.toFixed(1) : Math.abs(x) >= 1 || x === 0 ? x.toFixed(2) : x.toPrecision(2);
+    if (FLOW.bg) { const v = flowNearest(FLOW.bgGrid || FLOW.wg, FLOW.bg.data, la, lo); if (v !== null) rows.push(`${FLOW.bg.label}: <b>${num(v)} ${FLOW.bg.units}</b>`); }
+    if (FLOW.terrain && FLOW.terrain.data && FLOW.bg !== FLOW.terrain) {
+      const t = FLOW.terrain, v = flowNearest(flowGrid(t.lat, t.lon0, t.nlon), t.data, la, lo);
+      rows.push(`height on the map: <b>${v} m</b>`);
+    }
+    if (FLOW.ice && (!FLOW.bg || FLOW.bg.field !== FLOW.ice.field)) {
+      const v = flowNearest(FLOW.wg, FLOW.ice.data, la, lo);
+      if (v !== null) rows.push(FLOW.edge < 1 ? `sea ice: <b>${v < 0.1 ? "none" : num(v) + " m"}</b>` : `frost: <b>${v < 0.01 ? "none" : num(v) + " kg/m²"}</b>`);
+    }
+    if (d.land && flowNearest(FLOW.wg, d.land, la, lo)) rows.push("land");
+    for (const [name, L] of Object.entries(FLOW_LAYERS)) {
+      if (!flowHas(name)) continue;
+      const ocean = L.group === "ocean", g = ocean ? FLOW.og : FLOW.wg, src = ocean ? d.ocean : d.wind;
+      if (ocean && (Math.abs(la) > Math.abs(src.lat[0]) || !flowNearest(g, src.sea, la, lo))) continue;
+      const u = flowSample(g, src.u[L.k], la, lo), v = flowSample(g, src.v[L.k], la, lo);
+      rows.push(`<span style="color: rgb(${L.color})">●</span> ${L.label}: <b>${speed(Math.hypot(u, v))}</b> ${compass(u, v)}`);
+    }
+    tip.innerHTML = rows.join("<br>"); tip.hidden = false;
+    const x = e.clientX - box.left, y = e.clientY - box.top;
+    tip.style.left = `${x + 16 + tip.offsetWidth > box.width ? x - tip.offsetWidth - 12 : x + 16}px`;
+    tip.style.top = `${Math.max(4, Math.min(box.height - tip.offsetHeight - 4, y + 14))}px`;
+  });
+}
+$("flowBg").onchange = $("flowAvg").onchange = () => flowLoad();
+$("flowRelief").classList.toggle("on", FLOW.relief);
+$("flowRelief").onclick = () => {
+  FLOW.relief = !FLOW.relief; $("flowRelief").classList.toggle("on", FLOW.relief);
+  try { localStorage.setItem("exogcm.relief", FLOW.relief ? "1" : "0"); } catch (e) { /* no storage */ }
+  flowLoad();
+};
+$("flowTempo").oninput = flowLegend;
+$("flowPause").onclick = () => { FLOW.paused = !FLOW.paused; $("flowPause").textContent = FLOW.paused ? "Resume" : "Pause"; };
+requestAnimationFrame(flowFrame);
+fieldTip($("resMap"), $("resTip"));
+fieldTip($("monMap"), $("monTip"));
+
+// ---------------------------------------------------------------- init
+(async function init() {
+  try {
+    META = await api("/api/presets");
+    $("serverinfo").textContent = "server connected";
+    fillPresets(); refreshData();
+    flowFillBg();
+    buildForm(); buildStar(); setUnit(TUNIT);
+    await loadMaps("");
+    fillForm(META.presets[Object.keys(META.presets)[0]]);
+    refreshRuns().catch(() => {});
+    await refreshRuns();
+    setInterval(() => {
+      if ($("monitor").classList.contains("active")) refreshMonitor();
+      if ($("results").classList.contains("active") && !playTimer) refreshResults();
+    }, 3000);
+  } catch (e) { $("serverinfo").textContent = "server not reachable: " + e.message; }
+})();
+</script>
+</body>
+</html>
